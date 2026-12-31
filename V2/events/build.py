@@ -233,6 +233,7 @@ def grouped_html(events,countries,today,root):
 def index_page(events,countries,today):
     root="../../"
     years=sorted({2027}|{y for e in events for y in range(int(e["startDate"][:4]),int((e.get("endDate") or e["startDate"])[:4])+1)})
+    default_year = today.year if today.year in years else next((year for year in years if year >= today.year), years[-1])
     available_countries=sorted({s["country"] for s in events},key=lambda c:countries[c][0])
     available_genres=[g for g in GENRES if any(g in s["genres"] for s in events)]
     # Include the documented list of event types and continents; unrepresented choices correctly return no matches.
@@ -241,7 +242,7 @@ def index_page(events,countries,today):
         ("country","Country",[("","All countries")]+[(x,countries[x][0]) for x in available_countries],""),
         ("continent","Continent",[("","All continents")]+[(x,x) for x in ("Europe","North America","South America","Asia","Oceania","Africa")],""),
         ("month","Month",[("","All months")]+[(str(i),date(2027,i,1).strftime("%B")) for i in range(1,13)],""),
-        ("year","Year",[("","All years")]+[(str(y),str(y)) for y in years],"2027"),
+        ("year","Year",[("","All years")]+[(str(y),str(y)) for y in years],str(default_year)),
         ("type","Event type",[("","All events")]+[(x,x) for x in TYPES],""),
         ("sort","Sort by",[("date","Date"),("name","Event name")],"date")]
     selects="".join(f'<label>{E(label)}<select id="filter-{key}" name="{key}">{options(vals,default)}</select></label>' for key,label,vals,default in select_rows)
@@ -261,7 +262,7 @@ def index_page(events,countries,today):
 {sections}<noscript><p class="calendar-disclaimer">Filters require JavaScript. All confirmed events are shown above.</p></noscript>
 <p class="calendar-disclaimer">Events and ticket availability can change. Check the linked official source before booking or travelling. This is an independently maintained calendar; listed events are not endorsements. Sponsored placements, if added, will be clearly labelled.</p>
 </div></main>'''
-    return page("Harder Styles Events 2027 | Worldwide Calendar | HarderBPM",description,CANONICAL,root,content,index=True)
+    return page(f"Harder Styles Events {default_year} | Worldwide Calendar | HarderBPM",description,CANONICAL,root,content,index=True)
 
 def event_schema(event,countries,today):
     start=event["startDate"]+("T"+event["startTime"] if event.get("startTime") else "")

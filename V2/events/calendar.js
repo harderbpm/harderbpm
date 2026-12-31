@@ -8,6 +8,7 @@
   const normalize=s=>s.toLocaleLowerCase('en').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   const selects=['genre','country','continent','month','year','type','sort'];
+  const defaultYear=byId('filter-year').value;
   const params=new URLSearchParams(location.search);
   for(const key of selects){const el=byId('filter-'+key);if(params.has(key)&&[...el.options].some(o=>o.value===params.get(key)))el.value=params.get(key)}
   if(params.has('q'))byId('filter-search').value=params.get('q');
@@ -59,7 +60,7 @@
     byId('results-count').textContent=filtered.length+' '+(filtered.length===1?'event':'events')+' found';
     byId('empty-results').hidden=filtered.length>0;
     const next=new URLSearchParams();
-    for(const k of selects){if(v[k]&&!(k==='sort'&&v[k]==='date')&&!(k==='year'&&v[k]==='2027'))next.set(k,v[k]);if(k==='year'&&!v[k])next.set('year','')}
+    for(const k of selects){if(v[k]&&!(k==='sort'&&v[k]==='date')&&!(k==='year'&&v[k]===defaultYear))next.set(k,v[k]);if(k==='year'&&!v[k])next.set('year','')}
     if(query)next.set('q',byId('filter-search').value.trim());
     const queryString=next.toString();try{history.replaceState(null,'',location.pathname+(queryString?'?'+queryString:'')+location.hash)}catch(_){}
   }
