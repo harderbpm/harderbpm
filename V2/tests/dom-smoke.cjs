@@ -74,7 +74,7 @@ async function setup(monitorOK) {
     const value = el.getAttribute("src") || el.getAttribute("href");
     if (!value) continue;
     if (value.startsWith("#")) assert.ok(by(value.slice(1)),value);
-    else assert.ok(fs.existsSync(path.resolve(dir,value)),value);
+    else assert.ok(fs.existsSync(path.resolve(dir,value.split(/[?#]/)[0])),value);
   }
   for(const match of fs.readFileSync(path.join(dir,"style.css"),"utf8").matchAll(/url\(["']?([^)"']+)["']?\)/g)) {
     assert.ok(fs.existsSync(path.resolve(dir,match[1])),match[1]);

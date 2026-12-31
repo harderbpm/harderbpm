@@ -1,0 +1,71 @@
+/* Filters operate on pre-rendered static HTML. No network request is required. */
+(() => {
+  const form=document.querySelector('#event-filters');
+  if(!form)return;
+  const cards=[...document.querySelectorAll('.calendar-card[data-event-id]')];
+  const byId=id=>document.getElementById(id);
+  const localToday=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+  const normalize=s=>s.toLocaleLowerCase('en').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const selects=['genre','country','continent','month','year','type','sort'];
+  const params=new URLSearchParams(location.search);
+  for(const key of selects){const el=byId('filter-'+key);if(params.has(key)&&[...el.options].some(o=>o.value===params.get(key)))el.value=params.get(key)}
+  if(params.has('q'))byId('filter-search').value=params.get('q');
+  function timePeriodMatches(start,end,year,month){
+    if(!year&&!month)return true;
+    const years=year?[Number(year)]:Array.from({length:Number(end.slice(0,4))-Number(start.slice(0,4))+1},(_,i)=>Number(start.slice(0,4))+i);
+    for(const y of years){
+      const first=year&&!month?y+'-01-01':y+'-'+String(month||1).padStart(2,'0')+'-01';
+      const last=month?y+'-'+String(month).padStart(2,'0')+'-'+String(new Date(y,Number(month),0).getDate()).padStart(2,'0'):y+'-12-31';
+      if(start<=last&&end>=first)return true;
+    }
+    return false;
+  }
+  function status(card,today){
+    const original=card.dataset.status;
+    return ['Cancelled','Postponed'].includes(original)?original:(card.dataset.end<today?'Past':original);
+  }
+  function isPast(card,today){return card.dataset.end<today&&card.dataset.status!=='Postponed'||card.dataset.status==='Past'}
+  function render(){
+    const today=localToday(), v=Object.fromEntries(selects.map(k=>[k,byId('filter-'+k).value]));
+    const query=normalize(byId('filter-search').value.trim());
+    const filtered=cards.filter(card=>{
+      const d=card.dataset;
+      return (!v.genre||JSON.parse(d.genres).includes(v.genre))&&(!v.country||d.country===v.country)&&(!v.continent||d.continent===v.continent)&&(!v.type||d.type===v.type)&&timePeriodMatches(d.start,d.end,v.year,v.month)&&(!query||normalize(d.search).includes(query));
+    });
+    filtered.sort((a,b)=>v.sort==='name'?a.dataset.name.localeCompare(b.dataset.name,'en',{sensitivity:'base'})||a.dataset.start.localeCompare(b.dataset.start):a.dataset.start.localeCompare(b.dataset.start)||a.dataset.name.localeCompare(b.dataset.name,'en',{sensitivity:'base'}));
+    for(const c of cards)c.remove();
+    for(const k of ['featured','upcoming','past']){const body=byId(k+'-groups');body.replaceChildren();byId(k+'-section').hidden=true}
+    const groups={featured:[],upcoming:[],past:[]};
+    for(const card of filtered){
+      const newStatus=status(card,today),badge=card.querySelector('.event-status');
+      badge.textContent=newStatus;badge.className='event-status '+newStatus.toLowerCase().replaceAll(' ','-');
+      const group=isPast(card,today)?'past':card.dataset.featured==='true'||card.dataset.sponsored==='true'?'featured':'upcoming';
+      groups[group].push(card);
+    }
+    for(const [section, items] of Object.entries(groups)){
+      if(!items.length)continue;
+      const body=byId(section+'-groups');byId(section+'-section').hidden=false;
+      const buckets=new Map();
+      for(const card of items){const key=v.sort==='name'?'':card.dataset.start.slice(0,7);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(card)}
+      for(const [period,items] of buckets){
+        const wrap=document.createElement('div');wrap.className='month-group';
+        if(period){
+          const h=document.createElement('h3'), n=document.createElement('span');n.textContent=' ('+items.length+')';h.textContent=months[Number(period.slice(5,7))-1]+' '+period.slice(0,4);h.append(n);wrap.append(h)
+        }
+        const grid=document.createElement('div');grid.className='calendar-grid';grid.append(...items);wrap.append(grid);body.append(wrap)
+      }
+    }
+    byId('results-count').textContent=filtered.length+' '+(filtered.length===1?'event':'events')+' found';
+    byId('empty-results').hidden=filtered.length>0;
+    const next=new URLSearchParams();
+    for(const k of selects){if(v[k]&&!(k==='sort'&&v[k]==='date')&&!(k==='year'&&v[k]==='2027'))next.set(k,v[k]);if(k==='year'&&!v[k])next.set('year','')}
+    if(query)next.set('q',byId('filter-search').value.trim());
+    const queryString=next.toString();try{history.replaceState(null,'',location.pathname+(queryString?'?'+queryString:'')+location.hash)}catch(_){}
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();render()});
+  form.addEventListener('change',render);
+  byId('filter-search').addEventListener('input',render);
+  byId('reset-filters').addEventListener('click',()=>{form.reset();render()});
+  render();setInterval(render,60000);
+})();
