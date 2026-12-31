@@ -19,10 +19,10 @@
 
   <!-- Icons -->
   <link rel="icon" type="image/png"
-        sizes="32x32" href="/favicon-32x32.png">
+        sizes="32x32" href="../favicon-32x32.png">
 
   <link rel="apple-touch-icon"
-        href="/apple-touch-icon.png">
+        href="../favicon-192x192.png">
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="./style.css">
@@ -40,12 +40,12 @@
     <div class="header-container">
 
       <a href="#home" class="brand">
-        <img src="/harderbpm-logo.png"
+        <img src="../harderbpm-logo.png"
              alt="HarderBPM">
       </a>
 
       <nav class="main-navigation"
-           aria-label="Main navigation">
+           id="main-navigation" aria-label="Main navigation">
 
         <a href="#home" class="nav-link active">
           Home
@@ -55,7 +55,7 @@
           Genres
         </a>
 
-        <a href="#events" class="nav-link">
+        <a href="#upcoming-events" class="nav-link">
           Events
         </a>
 
@@ -65,7 +65,7 @@
               id="mobile-menu-button"
               type="button"
               aria-label="Open menu"
-              aria-expanded="false">
+              aria-expanded="false" aria-controls="main-navigation">
         ☰
       </button>
 
@@ -82,7 +82,7 @@
 
     <!-- HERO -->
 
-    <section class="hero">
+    <section class="hero" id="home">
 
       <div class="hero-overlay"></div>
 
@@ -127,11 +127,15 @@
         </div>
 
         <span class="live-indicator">
-          ● LIVE 24/7
+          LIVE RADIO
         </span>
 
       </div>
 
+      <div class="station-filter" id="station-filter" hidden>
+        <p id="station-filter-label" aria-live="polite"></p>
+        <button id="clear-filter" type="button">Show all stations</button>
+      </div>
       <div class="station-grid"
            id="station-list">
 
@@ -161,7 +165,7 @@
 
       <div class="genre-grid">
 
-        <a href="#hardcore"
+        <a href="#live-radio" data-genre="Hardcore"
            class="genre-card genre-hardcore">
 
           <div class="genre-symbol">☣</div>
@@ -177,7 +181,7 @@
         </a>
 
 
-        <a href="#hardstyle"
+        <a href="#live-radio" data-genre="Hardstyle"
            class="genre-card genre-hardstyle">
 
           <div class="genre-symbol">ϟ</div>
@@ -193,7 +197,7 @@
         </a>
 
 
-        <a href="#uptempo"
+        <a href="#live-radio" data-genre="Uptempo"
            class="genre-card genre-uptempo">
 
           <div class="genre-symbol">ϟϟ</div>
@@ -209,7 +213,7 @@
         </a>
 
 
-        <a href="#frenchcore"
+        <a href="#live-radio" data-genre="Frenchcore"
            class="genre-card genre-frenchcore">
 
           <div class="genre-symbol">⚜</div>
@@ -225,7 +229,7 @@
         </a>
 
 
-        <a href="#hard-techno"
+        <a href="#live-radio" data-genre="Hard Techno"
            class="genre-card genre-hard-techno">
 
           <div class="genre-symbol">⚙</div>
@@ -262,7 +266,7 @@
 
         </div>
 
-        <a href="#events"
+        <a href="#upcoming-events"
            class="section-link">
           VIEW ALL EVENTS →
         </a>
@@ -328,7 +332,7 @@
 
     <div class="footer-container">
 
-      <img src="/harderbpm-logo.png"
+      <img src="../harderbpm-logo.png"
            alt="HarderBPM"
            class="footer-logo">
 
@@ -340,9 +344,9 @@
 
         <a href="#genres">Genres</a>
 
-        <a href="#events">Events</a>
+        <a href="#upcoming-events">Events</a>
 
-        <a href="#privacy">Privacy &amp; Cookies</a>
+        <a href="../privacy.html">Privacy &amp; Cookies</a>
 
       </div>
 
@@ -376,7 +380,7 @@
              aria-live="polite">
 
           <span class="player-label">
-            NOW PLAYING
+            RADIO PLAYER
           </span>
 
           <strong id="player-station-name">
@@ -386,6 +390,7 @@
           <span id="player-station-genre">
             HarderBPM Radio
           </span>
+          <span id="player-state">Choose a station to listen</span>
 
         </div>
 

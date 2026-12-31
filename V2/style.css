@@ -129,7 +129,7 @@ input:focus-visible {
   overflow: hidden;
   background-color: #171717;
   background-image:
-    url("./assets/images/hero-festival.jpg"),
+    url("../koptelefoon-hero.png"),
     linear-gradient(120deg, #080808, #393000);
   background-size: cover;
   background-position: center;
@@ -790,4 +790,43 @@ input:focus-visible {
     padding: 30px 16px;
   }
 
+}
+
+/* V2 foundation: station initials, genre filter and honest player state. */
+.station-initials {
+  display: grid;
+  place-items: center;
+  min-height: 65px;
+  margin-bottom: 14px;
+  color: var(--yellow);
+  background: #202020;
+  border: 1px solid var(--border);
+  font-size: 24px;
+  font-weight: 900;
+}
+.station-card h3 { overflow-wrap: anywhere; }
+.station-status.unknown { color: var(--muted); }
+.station-filter:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+.station-filter button {
+  color: var(--yellow);
+  background: var(--surface);
+  border: 1px solid var(--yellow);
+  padding: 8px 12px;
+}
+#player-state { font-size: 11px; color: var(--white); }
+@media (max-width: 700px) {
+  :root { --player-height: 100px; }
+  .player-station-info { overflow: hidden; }
+  #player-state { line-height: 1.2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
