@@ -11,5 +11,6 @@ CREATE TABLE IF NOT EXISTS stream_report_notifications (
   report_id TEXT PRIMARY KEY NOT NULL REFERENCES stream_reports(id) ON DELETE CASCADE,
   email_status TEXT NOT NULL CHECK (email_status IN ('sending','accepted','failed','unknown')),
   attempted_at TEXT NOT NULL,
-  provider_message_id TEXT
+  provider_message_id TEXT,
+  diagnostic_code TEXT
 );

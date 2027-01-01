@@ -43,6 +43,7 @@ try {
   assert.match(mails[0].text,/Geen geluid/);assert.match(mails[0].text,/Slecht of vervormd geluid/);
   assert.match(mails[0].text,new RegExp(payload.id));assert.match(mails[0].text,/Nederlandse tijd/);
   assert.equal(row(payload.id).email_status,'accepted');
+  assert.equal(row(payload.id).diagnostic_code,'http_200');
   assert.equal((await send()).status,200);assert.equal(mails.length,1);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM stream_reports').get().n,1);
   assert.deepEqual(JSON.parse(db.prepare('SELECT issues FROM stream_reports').get().issues),['no_sound','poor_sound']);

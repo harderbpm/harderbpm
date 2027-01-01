@@ -19,7 +19,7 @@ async function notifyOwner(env, report) {
     (report_id,email_status,attempted_at) VALUES (?,'sending',strftime('%Y-%m-%dT%H:%M:%fZ','now'))`)
     .bind(report.id).run();
   if (claimed.meta.changes !== 1) return; // identical/concurrent requests never send twice
-  let status = 'unknown', messageId = null;
+  let status = 'unknown', messageId = null, diagnostic = 'format';
   try {
     const labels = JSON.parse(report.issues).map(code=>issueLabels[code]).filter(Boolean);
     const formattedTime = new Intl.DateTimeFormat('nl-NL',{
@@ -32,6 +32,7 @@ async function notifyOwner(env, report) {
       'UTC: '+report.created_at, 'Melding-ID: '+report.id,
       '', 'Dit is een anonieme bezoekersmelding, geen automatisch bevestigde storing.'
     ].join('\n');
+    diagnostic = 'fetch';
     const response = await fetch(
       'https://api.cloudflare.com/client/v4/accounts/'+env.CF_EMAIL_ACCOUNT_ID+'/email/sending/send',
       {method:'POST',headers:{Authorization:'Bearer '+env.CF_EMAIL_API_TOKEN,'Content-Type':'application/json'},
@@ -40,16 +41,21 @@ async function notifyOwner(env, report) {
        // Manual refuses redirects without requiring the newer Workers redirect:error flag.
        redirect:'manual',signal:AbortSignal.timeout(7000)}
     );
+    diagnostic = 'http_' + response.status;
     const result=await response.json().catch(()=>null);
+    const code = result?.errors?.[0]?.code;
+    if (Number.isInteger(code)) diagnostic += '_code_' + code;
     const includes=values=>Array.isArray(values)&&values.some(v=>typeof v==='string'&&v.toLowerCase()===env.REPORT_EMAIL_TO.toLowerCase());
     if(response.ok && result?.success===true && result.result) {
       messageId=typeof result.result.message_id==='string'?result.result.message_id.slice(0,512):null;
       if(includes(result.result.delivered)||includes(result.result.queued))status='accepted';
       else if(includes(result.result.permanent_bounces)||includes(result.result.suppressed_recipients))status='failed';
     } else if(response.status>=400 && response.status<500 && result?.success===false)status='failed';
-  }catch{ /* Ambiguous delivery must not cause an automatic duplicate. */ }
-  await env.STREAM_REPORTS.prepare('UPDATE stream_report_notifications SET email_status=?, provider_message_id=? WHERE report_id=?')
-    .bind(status,messageId,report.id).run();
+  }catch(error){ /* Only store safe error classes, never payloads, recipient or tokens. */
+    diagnostic += '_' + (['TypeError','RangeError','TimeoutError','AbortError','Error'].includes(error?.name) ? error.name : 'OtherError');
+  }
+  await env.STREAM_REPORTS.prepare('UPDATE stream_report_notifications SET email_status=?, provider_message_id=?, diagnostic_code=? WHERE report_id=?')
+    .bind(status,messageId,diagnostic,report.id).run();
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const reply = (status, body) => new Response(JSON.stringify(body), {status, headers: {

@@ -114,3 +114,5 @@ Tests: existing `V2/tests/dom-smoke.cjs`, `V2/tests/station-picker-dom.cjs`,
 `V2/events/maps/test.cjs` and `V2/tests/persistent-navigation-dom.cjs` with linkedom in NODE_PATH;
 the mobile/desktop `V2/tests/persistent-navigation-ui.py` requires Playwright and a browser.
 All tests stub audio and avoid fetching actual radio content.
+
+Existing report databases created before the diagnostic-code update require the one-time migration `ALTER TABLE stream_report_notifications ADD COLUMN diagnostic_code TEXT;` before deploying this version. Safe error categories and HTTP status/provider numeric codes only are retained, never tokens or error payloads.
