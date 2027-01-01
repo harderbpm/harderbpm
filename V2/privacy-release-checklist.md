@@ -73,3 +73,9 @@ integration until the applicable items have been resolved. No production changes
 
 Consult qualified legal advice where necessary, especially once the specific providers, settings,
 data transfer and markets are settled.
+
+## Device-only remembered radio station (V2)
+
+- The station chooser offers a separate, unchecked “Remember last station on this device” option. Only after the listener enables it, the browser stores a single `harderbpm-v2-last-station` localStorage record (station name, expiry and format version); no identifier, browsing history, cookie, analytics or server transmission.
+- The preference expires 90 days after enabling or choosing a different station; cleanup occurs when the site is next opened. Disabling it removes the record. Browser storage can also be cleared by the visitor. A remembered station is preselected but does not play until an explicit visitor action. Failure to access localStorage must not affect core radio.
+- Disclose this functional preference in the privacy/cookie notice and keep it separate from optional analytics/advertising. The [Dutch DPA cookie guidance](https://autoriteitpersoonsgegevens.nl/themas/internet-slimme-apparaten/cookies) distinguishes functional storage from tracking; the setting explicitly requests this feature. Confirm applicability for the intended markets before release.

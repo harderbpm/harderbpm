@@ -16,7 +16,7 @@ function fileFor(u) {
   if(name==='V2/privacy')name+=' .html'.replace(' ','');
   return name;
 }
-async function setup(route) {
+async function setup(route, storage=new Map()) {
   let locationURL=new URL(route,origin), idx=0, stack=[{url:locationURL.href,state:null}], currentScript=null;
   const {document,window}=parseHTML(src(fileFor(locationURL)));
   const stats={play:0,pause:0,requests:[],scripts:[],intervals:new Set(),nextInterval:0};
@@ -47,6 +47,7 @@ async function setup(route) {
   };
   const globals={document,location:loc,history,DOMParser,URL,URLSearchParams,Event:window.Event,AbortSignal,AbortController,MutationObserver:window.MutationObserver,
     queueMicrotask,setTimeout,clearTimeout,console,addEventListener,requestAnimationFrame:fn=>fn(),scrollTo(){},scrollX:0,scrollY:0,
+    localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     setInterval(fn){const id=++stats.nextInterval;stats.intervals.add(id);return id;},clearInterval(id){stats.intervals.delete(id);},
     fetch:async addr=>{
       const u=new URL(String(addr),locationURL);stats.requests.push(u.href);
@@ -164,6 +165,22 @@ async function startPlaying(t) {
   assert.ok(priv.ctx.HarderBPMRadio.selectWithoutPlayback(stations[0]));
   assert.equal(priv.stats.play,0);
   assert.equal(priv.document.getElementById('player-state').textContent,'Ready to play');
+  const stored=new Map(), first=await setup('/V2/',stored);
+  const preference=first.document.getElementById('remember-station');assert.ok(preference);
+  assert.equal(preference.checked,false);assert.equal(stored.size,0);
+  first.document.getElementById('station-picker-trigger').click();
+  preference.checked=true;preference.dispatchEvent(new first.window.Event('change',{bubbles:true}));
+  first.document.querySelector('.station-picker-tile').click();await first.wait();
+  assert.equal(first.stats.play,1);const saved=JSON.parse(stored.get('harderbpm-v2-last-station'));
+  assert.equal(saved.station,stations[0].name);
+  const returning=await setup('/V2/events/',stored);
+  assert.equal(returning.ctx.HarderBPMRadio.getSelected().name,stations[0].name);
+  assert.equal(returning.stats.play,0);assert.equal(returning.document.getElementById('player-state').textContent,'Ready to play');
+  assert.equal(returning.document.getElementById('player-button').disabled,false);
+  assert.equal(returning.document.getElementById('remember-station').checked,true);
+  returning.document.getElementById('player-button').click();await returning.wait();assert.equal(returning.stats.play,1);
+  const disable=returning.document.getElementById('remember-station');disable.checked=false;disable.dispatchEvent(new returning.window.Event('change',{bubbles:true}));assert.equal(stored.size,0);
+  console.log('PASS: device preference end-to-end through actual controller, no autoplay after a fresh page visit.');
   console.log('PASS: persistent audio/selection across home, filtered events, detail, history back/forward, privacy; direct event and privacy entry, same-route navigation, no external audio.');
 })().catch(err=>{console.error(err);process.exitCode=1;});
 function locHref(t){return t.loc.href;}

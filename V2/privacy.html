@@ -56,7 +56,7 @@
             </div>
             <div class="privacy-card">
               <h3>Station and event browsing</h3>
-              <p>The station list and event filters work without an account. The V2 homepage also requests technical station-status information from HarderBPM’s monitoring service. These connections may involve IP addresses and other network data; they are used to deliver the service and monitor its reliability.</p>
+              <p>The station list and event filters work without an account. When the V2 radio player loads, it also requests technical station-status information from HarderBPM’s monitoring service. These connections may involve IP addresses and other network data; they are used to deliver the service and monitor its reliability.</p>
             </div>
             <div class="privacy-card">
               <h3>Optional statistics</h3>
@@ -94,6 +94,10 @@
           <div class="cookie-category">
             <div><h3>Essential</h3><span class="privacy-badge">AS NEEDED</span></div>
             <p>Security, basic website operation and remembering privacy choices. Necessary technologies support the functions you request and do not require optional tracking consent.</p>
+          </div>
+          <div class="cookie-category">
+            <div><h3>Remember last radio station</h3><span class="privacy-badge">OPTIONAL FUNCTIONAL PREFERENCE</span></div>
+            <p>If you enable “Remember last station on this device” in the station chooser, your browser stores only the latest chosen station name, your enabled preference and an expiry time in local storage. This lets the station be ready to play on your next visit; audio never starts automatically when you return. HarderBPM does not send this preference to a server, share it with advertising partners or create a listening history or profile from it. The preference expires after 90 days from enabling it or changing your station and is removed on the next visit after expiry. You can turn it off in the station chooser at any time or clear your browser's site data. Radio works normally without this preference.</p>
           </div>
           <div class="cookie-category">
             <div><h3>Analytics</h3><span class="privacy-badge privacy-planned">NOT ACTIVE IN V2</span></div>
@@ -172,5 +176,8 @@
     <p>One place. The hardest sounds.</p>
     <a href="./">Home</a> · <a href="./events/">Events</a>
   </footer>
+  <script src="./report.js" defer></script>
+  <script src="./station-picker.js" defer></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
