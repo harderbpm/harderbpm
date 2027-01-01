@@ -37,6 +37,10 @@
     return ['Cancelled','Postponed'].includes(original)?original:(card.dataset.end<today?'Past':original);
   }
   function isPast(card,today){return card.dataset.end<today&&card.dataset.status!=='Postponed'||card.dataset.status==='Past'}
+  function currentSpotlight(today) {
+    return cards.filter(card=>card.dataset.featured==='true'&&!isPast(card,today)&&['Upcoming','Sold Out'].includes(card.dataset.status))
+      .sort((a,b)=>a.dataset.start.localeCompare(b.dataset.start)||a.dataset.name.localeCompare(b.dataset.name,'en',{sensitivity:'base'})||a.dataset.eventId.localeCompare(b.dataset.eventId))[0]||null;
+  }
   function render(){
     const today=localToday(), v=Object.fromEntries(selects.map(k=>[k,byId('filter-'+k).value]));
     const query=normalize(byId('filter-search').value.trim());
@@ -45,18 +49,20 @@
       return (!v.genre||JSON.parse(d.genres).includes(v.genre))&&(!v.country||d.country===v.country)&&(!v.continent||d.continent===v.continent)&&(!v.type||d.type===v.type)&&timePeriodMatches(d.start,d.end,v.year,v.month)&&(!query||normalize(d.search).includes(query));
     });
     filtered.sort((a,b)=>v.sort==='name'?a.dataset.name.localeCompare(b.dataset.name,'en',{sensitivity:'base'})||a.dataset.start.localeCompare(b.dataset.start):a.dataset.start.localeCompare(b.dataset.start)||a.dataset.name.localeCompare(b.dataset.name,'en',{sensitivity:'base'}));
-    for(const c of cards)c.remove();
+    const spotlight=currentSpotlight(today);
+    for(const c of cards){c.classList.remove('featured-spotlight');c.remove();}
     for(const k of ['featured','upcoming','past']){const body=byId(k+'-groups');body.replaceChildren();byId(k+'-section').hidden=true}
     const groups={featured:[],upcoming:[],past:[]};
     for(const card of filtered){
       const newStatus=status(card,today),badge=card.querySelector('.event-status');
       badge.textContent=newStatus;badge.className='event-status '+newStatus.toLowerCase().replaceAll(' ','-');
-      const group=isPast(card,today)?'past':card.dataset.featured==='true'||card.dataset.sponsored==='true'?'featured':'upcoming';
+      const group=isPast(card,today)?'past':card===spotlight?'featured':'upcoming';
       groups[group].push(card);
     }
     for(const [section, items] of Object.entries(groups)){
       if(!items.length)continue;
       const body=byId(section+'-groups');byId(section+'-section').hidden=false;
+      if(section==='featured'){items[0].classList.add('featured-spotlight');body.append(items[0]);continue;}
       const buckets=new Map();
       for(const card of items){const key=v.sort==='name'?'':card.dataset.start.slice(0,7);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(card)}
       for(const [period,items] of buckets){
@@ -69,6 +75,10 @@
     }
     byId('results-count').textContent=filtered.length+' '+(filtered.length===1?'event':'events')+' found';
     byId('empty-results').hidden=filtered.length>0;
+    const activeCount=selects.filter(k=>k==='year'?v[k]!==defaultYear:k==='sort'?v[k]!=='date':!!v[k]).length+(query?1:0);
+    const counter=byId('filter-active-count');
+    if(counter){counter.hidden=activeCount===0;counter.textContent=activeCount?activeCount+' active':'';}
+
     const next=new URLSearchParams();
     for(const k of selects){if(v[k]&&!(k==='sort'&&v[k]==='date')&&!(k==='year'&&v[k]===defaultYear))next.set(k,v[k]);if(k==='year'&&!v[k])next.set('year','')}
     if(query)next.set('q',byId('filter-search').value.trim());

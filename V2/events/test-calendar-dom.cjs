@@ -1,0 +1,35 @@
+// Synthetic integration: actual generated event HTML, no network or audio.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {parseHTML}=require('linkedom');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'calendar.js'),'utf8');
+const {document,window}=parseHTML(html);
+const sp=Object.getPrototypeOf(document.createElement('select'));
+Object.defineProperty(sp,'value',{configurable:true,get(){return this._value??this.querySelector('option[selected]')?.getAttribute('value')??this.querySelector('option')?.getAttribute('value')??'';},set(v){this._value=String(v);}});
+if(!Object.getOwnPropertyDescriptor(sp,'options'))Object.defineProperty(sp,'options',{get(){return [...this.querySelectorAll('option')];}});
+const by=id=>document.getElementById(id);
+let fakeToday='2027-01-01', tick, address=new URL('https://test.invalid/V2/events/');
+class TestDate extends Date {constructor(...args){super(...(args.length?args:[fakeToday+'T12:00:00']));}}
+const current=()=>by('featured-groups').querySelector('.calendar-card')?.dataset.eventId||null;
+const change=(key,value)=>{const el=by('filter-'+key);el.value=value;el.dispatchEvent(new window.Event(key==='search'?'input':'change',{bubbles:true}));};
+const count=()=>document.querySelectorAll('.calendar-card').length;
+vm.runInNewContext(js,{document,Date:TestDate,URLSearchParams,location:{get search(){return address.search},get pathname(){return address.pathname},get hash(){return address.hash}},history:{replaceState(s,t,url){address=new URL(url,address);}},Event:window.Event,setInterval(fn){tick=fn;return 1},clearInterval(){},console});
+assert.equal(current(),'blak-festival-malaysia-2027');
+assert.equal(count(),146);
+assert.equal(document.querySelectorAll('.featured-spotlight').length,1);
+assert.ok(!by('event-filter-disclosure').hasAttribute('open'));
+change('sort','name');assert.equal(current(),'blak-festival-malaysia-2027');
+change('country','US');assert.equal(current(),null);assert.ok(by('featured-section').hidden);
+assert.equal(count(),13);assert.equal(by('filter-active-count').textContent,'2 active');
+assert.ok(by('upcoming-groups').querySelector('[data-event-id="wasteland-orlando-2027"]'));
+change('country','');change('sort','date');assert.equal(current(),'blak-festival-malaysia-2027');assert.ok(by('filter-active-count').hidden);
+change('search','BLAK Festival Malaysia 2027');assert.equal(count(),1);assert.equal(current(),'blak-festival-malaysia-2027');assert.equal(by('filter-active-count').textContent,'1 active');change('search','');
+fakeToday='2027-01-30';tick();assert.equal(current(),'blak-festival-malaysia-2027');
+fakeToday='2027-01-31';tick();assert.equal(current(),'wasteland-orlando-2027');assert.ok(by('past-groups').querySelector('[data-event-id="blak-festival-malaysia-2027"]'));
+fakeToday='2027-02-06';tick();assert.equal(current(),'wasteland-orlando-2027');
+fakeToday='2027-02-07';tick();assert.equal(current(),'reverze-2027');assert.equal(document.querySelectorAll('.featured-spotlight').length,1);
+fakeToday='2027-06-28';tick();assert.equal(current(),null);assert.ok(by('featured-section').hidden);assert.equal(count(),146);
+console.log('PASS: one featured, date rotation incl. multi-day events, no duplicate or hidden matching events, filters, sort, search and active count.');

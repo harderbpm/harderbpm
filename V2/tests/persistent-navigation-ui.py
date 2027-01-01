@@ -49,7 +49,9 @@ try:
             def main_nav(name):
                 if mobile and page.locator('#mobile-menu-button').is_visible():page.locator('#mobile-menu-button').click()
                 page.locator('#main-navigation').get_by_role('link',name=name,exact=True).click()
-            main_nav('Events');expect(page.locator('#event-filters')).to_be_visible()
+            main_nav('Events');expect(page.locator('#event-filter-disclosure summary')).to_be_visible()
+            expect(page.locator('#event-filters')).to_be_hidden()
+            page.locator('#event-filter-disclosure summary').click();expect(page.locator('#event-filters')).to_be_visible()
             expect(page.locator('.event-map').first).to_be_visible();same_connection()
             page.locator('#filter-search').fill('BLAK Festival Malaysia 2027')
             expect(page.locator('#results-count')).to_have_text('1 event found')

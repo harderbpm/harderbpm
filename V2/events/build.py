@@ -199,7 +199,7 @@ def artwork(event,root):
 def badges(event):
     return "".join(f'<span class="event-badge">{E(g)}</span>' for g in event["genres"])
 
-def card(event, countries, today, root="../../", filters=True):
+def card(event, countries, today, root="../../", filters=True, spotlight=False):
     status=effective_status(event,today)
     name=event["name"]; url=root+"V2/events/"+event["id"]+"/"
     d = {"event-id":event["id"],"start":event["startDate"],"end":event.get("endDate") or event["startDate"],
@@ -210,7 +210,7 @@ def card(event, countries, today, root="../../", filters=True):
     attrs="".join(f' data-{k}="{E(v)}"' for k,v in d.items()) if filters else ""
     sponsored='<span class="sponsored-tag">Sponsored</span>' if event.get("sponsored") else ''
     ticket="" if status in ("Cancelled","Past") else external_link(event.get("ticketUrl"),"Tickets","tickets",bool(event.get("sponsored")))
-    return f'''<article class="calendar-card"{attrs}>{artwork(event,root)}<div class="calendar-card-content">
+    return f'''<article class="calendar-card{" featured-spotlight" if spotlight else ""}"{attrs}>{artwork(event,root)}<div class="calendar-card-content">
 <h4><a href="{E(url)}">{E(name)}</a></h4>
 <p><span class="symbol" aria-hidden="true">▦</span><time datetime="{E(event["startDate"])}">{E(display_date(event))}</time></p>
 <p><span aria-hidden="true">{flag(event["country"])}</span> {E(location(event,countries))}</p>
@@ -231,6 +231,12 @@ def grouped_html(events,countries,today,root):
                       "".join(card(x,countries,today,root) for x in rows)+"</div></div>")
     return "".join(chunks)
 
+def featured_event(events,today):
+    """The earliest still-current editorial pick, independent of filters or sort."""
+    return min((e for e in events if e.get("featured") and not past(e,today)
+                and e["eventStatus"] in ("Upcoming","Sold Out")),
+               key=lambda e:(e["startDate"],e["name"].casefold(),e["id"]),default=None)
+
 def index_page(events,countries,today):
     root="../../"
     years=sorted({2027}|{y for e in events for y in range(int(e["startDate"][:4]),int((e.get("endDate") or e["startDate"])[:4])+1)})
@@ -248,16 +254,18 @@ def index_page(events,countries,today):
         ("sort","Sort by",[("date","Date"),("name","Event name")],"date")]
     selects="".join(f'<label>{E(label)}<select id="filter-{key}" name="{key}">{options(vals,default)}</select></label>' for key,label,vals,default in select_rows)
     selected=sorted(events,key=lambda e:(e["startDate"],e["name"].casefold()))
+    spotlight=featured_event(selected,today)
     groups={
-        "featured":[e for e in selected if not past(e,today) and (e.get("featured") or e.get("sponsored"))],
-        "upcoming":[e for e in selected if not past(e,today) and not (e.get("featured") or e.get("sponsored"))],
+        "featured":[spotlight] if spotlight else [],
+        "upcoming":[e for e in selected if not past(e,today) and e is not spotlight],
         "past":[e for e in selected if past(e,today)]}
-    sections="".join(f'<section class="calendar-group" id="{key}-section"{" hidden" if not rows else ""}><h2>{labels}</h2><div id="{key}-groups">{grouped_html(rows,countries,today,root)}</div></section>'
-                     for key,labels,rows in [("featured","Featured Events",groups["featured"]),("upcoming","Upcoming Events",groups["upcoming"]),("past","Past Events",groups["past"])])
+    sections="".join(f'<section class="calendar-group" id="{key}-section"{" hidden" if not rows else ""}><h2>{labels}</h2><div id="{key}-groups">{card(rows[0],countries,today,root,spotlight=True) if key=="featured" and rows else grouped_html(rows,countries,today,root)}</div></section>'
+                     for key,labels,rows in [("featured","Featured Event",groups["featured"]),("upcoming","Upcoming Events",groups["upcoming"]),("past","Past Events",groups["past"])])
     description="Discover confirmed hardstyle, rawstyle, hardcore, uptempo and other harder styles events worldwide. Filter festivals and club events by genre, country, month and year."
     content=f'''<main>
 <section class="calendar-hero"><div class="calendar-hero-inner"><p class="eyebrow">Harder styles events • Worldwide</p><h1>Events</h1><p>Hardstyle, hardcore, rawstyle, uptempo, frenchcore and the harder styles. One global calendar.</p></div></section>
-<div class="calendar-shell"><form class="filters" id="event-filters" aria-label="Filter events"><h2>Filter Events</h2><label>Search<input type="search" id="filter-search" name="q" placeholder="Event, city or venue"></label>{selects}<button type="button" class="reset" id="reset-filters">Reset Filters ↻</button></form>
+<div class="calendar-shell"><details class="filter-disclosure" id="event-filter-disclosure"><summary class="filter-toggle"><span class="filter-toggle-icon" aria-hidden="true">☷</span><span>Filter Events</span><span id="filter-active-count" class="filter-active-count" hidden></span><span class="filter-chevron" aria-hidden="true">⌄</span></summary>
+<form class="filters" id="event-filters" aria-label="Filter events"><label>Search<input type="search" id="filter-search" name="q" placeholder="Event, city or venue"></label>{selects}<button type="button" class="reset" id="reset-filters">Reset Filters ↻</button></form></details>
 <div class="calendar-results"><p id="results-count" role="status">{len(events)} confirmed events</p><p>Confirmed announcements only • Updated regularly</p></div>
 <div class="empty-state" id="empty-results"{" hidden" if events else ""}>No events found. Try changing your filters or check back for future announcements.</div>
 {sections}<noscript><p class="calendar-disclaimer">Filters require JavaScript. All confirmed events are shown above.</p></noscript>

@@ -55,6 +55,24 @@ class Calendar(unittest.TestCase):
         self.assertEqual(build.effective_status(self.e,date(2027,4,3)),"Past")
         self.assertEqual(build.effective_status(dict(self.e,eventStatus="Cancelled"),date(2027,4,3)),"Cancelled")
         self.assertFalse(build.past(dict(self.e,eventStatus="Postponed"),date(2027,4,3)))
+    def test_featured_rotation(self):
+        data=build.validate(json.loads((build.BASE/"events.json").read_text()),self.c)
+        expected=[(date(2027,1,1),"blak-festival-malaysia-2027"),(date(2027,1,30),"blak-festival-malaysia-2027"),
+                  (date(2027,1,31),"wasteland-orlando-2027"),(date(2027,2,6),"wasteland-orlando-2027"),
+                  (date(2027,2,7),"reverze-2027"),(date(2027,6,27),"defqon-1-2027"),(date(2027,6,28),None)]
+        for today,expected_id in expected:
+            with self.subTest(today=today):
+                pick=build.featured_event(data,today)
+                self.assertEqual(pick["id"] if pick else None,expected_id)
+                html=build.index_page(data,self.c,today)
+                cards=Parser(html).cards
+                self.assertEqual(len(cards),len(data))
+                self.assertEqual(len({c["data-event-id"] for c in cards}),len(data))
+                highlights=[c["data-event-id"] for c in cards if "featured-spotlight" in c["class"]]
+                self.assertEqual(highlights,[expected_id] if expected_id else [])
+                self.assertIn('<details class="filter-disclosure" id="event-filter-disclosure">',html)
+        cancelled=[dict(e,eventStatus="Cancelled") if e["id"]=="blak-festival-malaysia-2027" else e for e in data]
+        self.assertEqual(build.featured_event(cancelled,date(2027,1,1))["id"],"wasteland-orlando-2027")
     def test_real_sources(self):
         data=json.loads((build.BASE/"events.json").read_text())
         self.assertEqual(len(build.validate(data,self.c)),len(data))
