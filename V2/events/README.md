@@ -48,3 +48,7 @@ Artwork only when expressly permitted: set artworkPermission to evidence of perm
 - Preview generates `noindex,nofollow` and production-intended canonical URLs; robots tags aren't access controls. Sitemap exists at `V2/events/sitemap.xml` for later integration; **do not submit to search engines or modify root sitemap/robots** until release approval. If V2 is moved to a different production route, change the canonical base before release and configure redirects for established URLs. Remove noindex only after approval and verify actual public canonical paths, sitemap submission, structured data and artwork rights.
 - Client-side local date determines archive view on load; weekly regeneration refreshes static content. Postponed events remain visible until status is confirmed. Cancelled badges retained when archived. The calendar does not invent time zones or end times; explicit source records and user confirmation needed. Search and filters combine; query links preserve selections and canonical is unfiltered.
 - Event cards use 3 columns desktop, 2 tablet and 1 mobile; original black/yellow theme and existing brand assets. Generic placeholders render safely without external artwork.
+
+## Event map artwork
+
+The V2 calendar now supports local black/yellow country outlines and reviewed approximate city pins. See `maps/README.md` for sources, fallback behavior, and weekly location/country updates. Run `python3 V2/events/maps/update.py --check` each time new events are added.

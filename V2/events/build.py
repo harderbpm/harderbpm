@@ -184,7 +184,7 @@ def page(title,desc,canonical,root,body,structured=None,index=False):
 <meta name="robots" content="noindex, nofollow"><title>{E(title)}</title><meta name="description" content="{E(desc)}">
 <link rel="canonical" href="{E(canonical)}"><link rel="icon" href="{root}favicon-32x32.png">
 <link rel="stylesheet" href="{root}V2/style.css"><link rel="stylesheet" href="{root}V2/events/events.css">{data}</head>
-<body>{header(root)}{body}{footer(root)}{script}</body></html>
+<body>{header(root)}{body}{footer(root)}{script}<script src="{root}V2/events/maps.js" defer></script></body></html>
 '''
 
 def artwork(event,root):
@@ -193,7 +193,7 @@ def artwork(event,root):
     if art:
         url=art if safe_url(art) else root+"V2/events/"+art
         image=f'<img src="{E(url)}" alt="{E(event["name"])} official artwork" loading="lazy" decoding="async" width="320" height="180">'
-    return f'<div class="card-art"><b>{E(event["name"])}</b>{image}</div>'
+    return f'<div class="card-art" data-map-country="{E(event["country"])}" data-map-city="{E(event.get("city") or "")}"><b>{E(event["name"])}</b>{image}</div>'
 
 def badges(event):
     return "".join(f'<span class="event-badge">{E(g)}</span>' for g in event["genres"])
