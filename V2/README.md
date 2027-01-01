@@ -37,24 +37,63 @@ cookies are stored by the report application. Hosting request logs are separate.
 
 The same-origin Pages Function is limited to `/V2/api/stream-report` by
 `_routes.json`. It validates stations from the canonical catalogue, issue keys,
-UUID idempotency, origin and body length, and caps each station at 50 reports/hour.
-It returns 503 until the D1 storage is ready. No public read or write credentials
-are shipped to the browser. The root production player and main branch are
-untouched.
+UUID idempotency, origin and body length, and caps each station at 10 reports/hour
+and all stations together at 50/hour to reduce mailbox abuse. It returns 503
+until D1 storage AND the email configuration are available. No recipient is
+accepted from a visitor; only the configured operator mailbox receives mail.
+No public credentials are shipped to the browser or committed to this repo.
+The root production player and main branch are untouched.
+
+After a report is stored, the Function makes one Cloudflare Email Service REST
+request with the station, all chosen issues, server timestamp in Dutch time
+and report ID. The email subject starts with [HarderBPM] Streamprobleem.
+The report and notification status are stored separately and retries/concurrent
+requests with the same report ID cannot send duplicates. A report receipt
+confirms D1 storage only; it does not claim email delivery. Provider acceptance,
+failure and uncertain outcomes are recorded in the private D1 notification table.
+The provider can still reject or bounce a queued message later; check Activity logs.
+No automatic retries after ambiguous email responses.
 
 ### One-time preview setup (Cloudflare owner)
-1. In Cloudflare, create a **D1 SQL database** named `harderbpm-stream-reports-preview`.
-2. Run `V2/stream-reports-schema.sql` in that database's console.
-3. In Workers & Pages → harderbpm → Settings → Bindings, **Preview** environment,
+
+1. Create a **D1 SQL database** named `harderbpm-stream-reports-preview`, and run
+   `V2/stream-reports-schema.sql` in its console (safe to apply to an existing
+   report database; it creates the separate notification table).
+2. In Workers & Pages → harderbpm → Settings → Bindings, **Preview** environment,
    add a D1 binding named `STREAM_REPORTS` pointing to the preview database.
-   Redeploy the homepage-v2 preview. Do not configure production or change DNS.
-4. Send a test report from V2 and confirm a row in the D1 console:
-   `SELECT station, issues, created_at FROM stream_reports ORDER BY created_at DESC LIMIT 50;`.
-   Delete test rows before release. Reports are anonymous and have unverified
-   listener observations, not necessarily independently confirmed outages.
-5. Before publication, create a separate production database and binding only
-   after approval, verify retention (recommended 90 days), monitor abuse, and
-   update the privacy notice. A periodic report summary can be added later.
+3. In Cloudflare Compute → Email Service, add and verify the owner's chosen
+   destination Gmail in Destination Addresses. Sending to verified addresses
+   is available on Cloudflare Workers Free. Configure an authorised sending
+   domain (e.g. a separate reporting subdomain; do not alter any existing mail
+   or site DNS records without owner approval). Finish domain verification.
+   See [Cloudflare setup](https://developers.cloudflare.com/email-service/get-started/send-emails/)
+   and [verified destinations](https://developers.cloudflare.com/email-service/configuration/destination-addresses/).
+4. Create an account-scoped Cloudflare API token with only Email Sending: Edit.
+   Under Workers & Pages → harderbpm → Settings → Variables and Secrets,
+   **Preview** environment, configure:
+   - `CF_EMAIL_ACCOUNT_ID` — the account ID
+   - `CF_EMAIL_API_TOKEN` — encrypted secret; never paste it into chat, source code,
+     repository files, or client-side variables
+   - `REPORT_EMAIL_FROM` — authorised sender on the onboarded sending domain
+   - `REPORT_EMAIL_TO` — verified owner Gmail, preferably stored as a secret
+   Pages Functions use the [Cloudflare Email Sending REST API](https://developers.cloudflare.com/email-service/api/send-emails/rest-api/).
+   Only deploy to preview; production bindings and DNS remain unchanged.
+5. Redeploy homepage-v2. Send one marked test report from V2, confirm the
+   actual email is in the designated Gmail inbox (including spam, if necessary)
+   AND the D1 row shows accepted. Ensure a repeat of the same ID does not send
+   again. No configuration or inbox delivery can be considered verified before
+   these checks. Delete test rows before release, including email test copies
+   only if the owner asks. Query the private D1 console:
+   ```sql
+   SELECT r.station, r.issues, r.created_at, n.email_status, n.provider_message_id
+   FROM stream_reports r LEFT JOIN stream_report_notifications n ON n.report_id=r.id
+   ORDER BY r.created_at DESC LIMIT 50;
+   ```
+   Missing/failed/unknown/stuck notifications should be reviewed against the
+   Email Sending Activity log before any resend to avoid duplicates.
+6. Before publication, create separate production bindings only after approval,
+   verify retention (recommended 90 days; inbox copies also need a retention
+   policy), monitor abuse, and finalise the privacy notice.
 
 ## Continuous radio navigation
 
