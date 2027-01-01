@@ -35,8 +35,8 @@ async function setup(relative) {
   const globals = {document, fetch: async url => {
     stats.calls.push(url);
     if (url.endsWith('stations.json')) return {ok:true,json:async()=>stationData};
-    if (url.includes('harderbpm-stream-status')) return {ok:true,json:async()=>({
-      stations:[{station:"Hardcore Radio",status:"offline"}]
+    if (url.endsWith('/V2/api/station-status')) return {ok:true,json:async()=>({
+      reportedIssues:["Hardcore Radio"]
     })};
     throw Error('unexpected network request: '+url);
   }, AbortController, AbortSignal, setTimeout, clearTimeout, URL, console};
@@ -76,6 +76,8 @@ async function test(relative){
   trigger.click();
   assert.ok(picker.open);
   assert.equal(tiles().length,stationData.length);
+  assert.equal(tile('Hardcore Radio').querySelector('.station-picker-warning')?.textContent,'⚠ Reported issues');
+  assert.equal(tile('Real Hardstyle Radio').querySelector('.station-picker-warning'),null);
   assert.equal(trigger.getAttribute('aria-expanded'),'true');
   picker.querySelector('[data-picker-genre="Hardstyle"]').click();
   assert.deepEqual(tiles().map(t=>t.querySelector('.station-picker-name').textContent),stationData.filter(s=>s.genre==='Hardstyle'||s.genres?.includes('Hardstyle')||/(^|[^\w-])Hardstyle(?=$|[^\w-])/i.test(s.description||'')).map(s=>s.name));
@@ -113,6 +115,7 @@ async function test(relative){
   assert.ok(stats.pause>pauses);
   assert.equal(state(),'Playing on this device');
   assert.equal(report().dataset.reportStation,'Hardcore Radio');
+  assert.equal(by('radio-player').querySelector('.player-reported-issues').hidden,false);
   assert.equal(by('player-station-name').textContent,'Hardcore Radio');
   player.click();
   assert.equal(state(),'Paused');
@@ -136,7 +139,7 @@ async function test(relative){
   assert.equal(state(),'Playing on this device');
   player.click();
   assert.equal(state(),'Paused');
-  assert.ok(stats.calls.every(url=>url.endsWith('stations.json')||url.includes('harderbpm-stream-status')));
+  assert.ok(stats.calls.every(url=>url.endsWith('stations.json')||url.endsWith('/V2/api/station-status')));
   console.log('PASS:',relative,'all stations, filter, click to play, preserve active station, switch, restart paused/failed station, close, report target, no streams fetched.');
 }
 

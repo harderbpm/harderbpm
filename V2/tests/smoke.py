@@ -39,12 +39,13 @@ def setup(page, monitor_ok=True):
     page.add_init_script(MOCK)
     def route(request):
         url = request.request.url
-        if url.startswith(URL):
+        if url == URL+"V2/api/station-status":
+            if monitor_ok:
+                request.fulfill(json={"reportedIssues":["Hardcore Radio"]})
+            else:
+                request.fulfill(status=503,json={"available":False})
+        elif url.startswith(URL):
             request.continue_()
-        elif "harderbpm-stream-status" in url and monitor_ok:
-            request.fulfill(json={"stations":[
-                {"station":"Hardcore Radio","status":"offline"},
-                {"station":"Real Hardstyle Radio","status":"online"}]})
         else:
             request.abort()
     page.route("**/*", route)
@@ -63,8 +64,8 @@ try:
         assert page.locator("header img").evaluate("img => img.complete && img.naturalWidth > 0")
         expect(page.locator("#player-button")).to_be_disabled()
         card = page.locator(".station-card").filter(has_text="Hardcore Radio")
-        expect(card.locator(".station-status")).to_have_text("Monitor: offline")
-        expect(card.locator(".station-play-button")).to_have_text("Try anyway")
+        expect(card.locator(".station-status")).to_have_text("⚠ Reported issues")
+        expect(card.locator(".station-play-button")).to_have_text("Listen live")
         card.locator(".station-play-button").click()
         expect(page.locator("#player-station-name")).to_have_text("Hardcore Radio")
         expect(page.locator("#player-state")).to_have_text("Playing on this device")
@@ -88,7 +89,7 @@ try:
         assert not errors, errors
         mobile = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True,has_touch=True)
         setup(mobile, monitor_ok=False)
-        expect(mobile.locator(".station-status").first).to_have_text("Monitor: unknown")
+        expect(mobile.locator(".station-status").first).to_be_hidden()
         expect(mobile.locator("#mobile-menu-button")).to_be_visible()
         mobile.locator("#mobile-menu-button").click()
         expect(mobile.locator("#main-navigation")).to_be_visible()
@@ -96,6 +97,6 @@ try:
         expect(mobile.locator("#mobile-menu-button")).to_have_attribute("aria-expanded","false")
         assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         browser.close()
-        print("PASS: desktop/mobile, station data, monitor offline/unknown, synthetic playback, pause, failure, late events, genre filter, menu, no external audio.")
+        print("PASS: desktop/mobile, station data, reported issues and unavailable endpoint, synthetic playback, pause, failure, late events, genre filter, menu, no external audio.")
 finally:
     server.shutdown()

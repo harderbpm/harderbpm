@@ -5,7 +5,7 @@ This folder is the next version of the HarderBPM homepage. It builds on the orig
 ## Files
 - `index.html`: homepage with live radio, genres, event placeholders and persistent player.
 - `style.css`: existing yellow/black V2 layout, responsive styles and player states.
-- `app.js`: station cards, genre filter, mobile navigation, basic player and optional monitor.
+- `app.js`: station cards, genre filter, mobile navigation, persistent player and report-driven warnings.
 - `../stations.json`: shared station data from this repository's branch; no duplicate station catalogue.
 - `../privacy.html` and existing root brand assets: reused without changing their content.
 - `tests/smoke.py`: local browser smoke test with simulated status and media events, no live stream audio.
@@ -17,7 +17,7 @@ From the repository root, run `python3 -m http.server 8000` and open `http://loc
 For the DOM test, install linkedom in a temporary directory, then run `NODE_PATH=/path/to/temp/node_modules node V2/tests/dom-smoke.cjs`. For visual/browser checks use `python3 V2/tests/smoke.py` with Playwright and a working Chromium.
 
 The V2 page intentionally has no analytics tag, and keeps its noindex/nofollow setting. Noindex is not a security or access control mechanism. Events are placeholders, not actual listings.
-The monitor reports its own observations; an absent or failed response remains unknown, and a manual player attempt is separate from the monitor. Playing means the browser reported playback, not independently verified audible sound.
+Stations are available to try by default. V2 no longer requests the automatic online/offline monitor. A warning appears only when three stored visitor reports for the same station fall within a rolling hour. This is not a verified outage. Playing means the browser reported playback, not independently verified audible sound.
 
 ## Safety and release
 - Work only on `homepage-v2` and in `V2/` unless an explicit new instruction changes the scope.
@@ -35,7 +35,7 @@ currently playing station keeps it running. Only a confirmed server
 response shows a receipt. No personal details, free text, IP addresses, or
 cookies are stored by the report application. Hosting request logs are separate.
 
-The same-origin Pages Function is limited to `/V2/api/stream-report` by
+The same-origin Pages Functions are limited to `/V2/api/stream-report` and `/V2/api/station-status` by
 `_routes.json`. It validates stations from the canonical catalogue, issue keys,
 UUID idempotency, origin and body length, and caps each station at 10 reports/hour
 and all stations together at 50/hour to reduce mailbox abuse. It returns 503
@@ -53,6 +53,10 @@ confirms D1 storage only; it does not claim email delivery. Provider acceptance,
 failure and uncertain outcomes are recorded in the private D1 notification table.
 The provider can still reject or bounce a queued message later; check Activity logs.
 No automatic retries after ambiguous email responses.
+
+### Reported issues
+
+The read-only status endpoint aggregates stored reports directly from D1 (not email delivery), using the existing time index and a rolling one-hour window. At three or more distinct submission IDs for one station, the homepage, genre cards, station picker and current player show **Reported issues**. No normal online/offline label is shown, and playback is never blocked. Warnings clear when fewer than three recent reports remain. The three known setup-test submissions are excluded; no personal records, timestamps, IDs or email data are returned. The browser refreshes on entry, after submitting, on returning to the tab, and every five minutes while visible. No new service, scheduled stream checker, or paid feature is required. An unavailable status API does not prevent playback. Three distinct IDs need not mean three distinct people.
 
 ### One-time preview setup (Cloudflare owner)
 

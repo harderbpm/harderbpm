@@ -2,7 +2,7 @@
 
 Checked: 2027-01-01, UTC+01:00. New stations were sourced from the broadcaster's official website or the station's official hosting-platform page. The catalogue links directly to the original broadcaster; HarderBPM does not proxy, record or host the audio. The listed source URLs are maintained with the station data.
 
-`lastVerified` and `linkVerification: https-audio-head` mean the public HTTPS stream endpoint responded successfully to an HTTP HEAD request with an audio MIME type on that date (secure redirects allowed). This is a technical endpoint check, not an assertion that the stream contains audible music or continuously works. No audio was downloaded or listened to for these checks. Most new streams are MP3; Radio Record is AAC. The station picker also searches station names, genres and known country names; tags match across genre pages. Existing monitor status remains separate and takes precedence over a historical link check.
+`lastVerified` and `linkVerification: https-audio-head` mean the public HTTPS stream endpoint responded successfully to an HTTP HEAD request with an audio MIME type on that date (secure redirects allowed). This is a technical endpoint check, not an assertion that the stream contains audible music or continuously works. No audio was downloaded or listened to for these checks. Most new streams are MP3; Radio Record is AAC. The station picker also searches station names, genres and known country names; tags match across genre pages. Historical link checks are catalogue metadata only. V2 shows a reported-issues warning from recent visitor reports, not a technical monitor status.
 
 Initial test results:
 - 21 new stations: all HTTPS 200 with audio MIME and matching station metadata or source (20 MP3, 1 AAC).

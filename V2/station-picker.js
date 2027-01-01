@@ -90,22 +90,10 @@
         tile.querySelector('.station-picker-check').hidden = !active;
       });
     }
-    function updateTileMonitor(tile, station) {
-      let indicator = tile.querySelector('.station-picker-monitor');
-      const status = statusFor ? statusFor(station) : null;
-      if (!['online', 'unstable', 'offline'].includes(status)) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(station.lastVerified || '') || station.linkVerification !== 'https-audio-head') {indicator?.remove();return;}
-        if (!indicator) {indicator=element('span','station-picker-monitor');tile.append(indicator);}
-        indicator.className='station-picker-monitor';
-        indicator.textContent='Link checked: '+station.lastVerified;
-        return;
-      }
-      if (!indicator) {
-        indicator = element('span', 'station-picker-monitor');
-        tile.append(indicator);
-      }
-      indicator.className = 'station-picker-monitor ' + status;
-      indicator.textContent = 'Monitor: ' + status;
+    function updateTileWarning(tile, station) {
+      let indicator = tile.querySelector('.station-picker-warning');
+      if (!statusFor?.(station)) {indicator?.remove();return;}
+      if (!indicator) {indicator=element('span','station-picker-warning','⚠ Reported issues');tile.append(indicator);}
     }
     function renderTiles() {
       grid.replaceChildren();
@@ -123,7 +111,7 @@
         const check = element('span', 'station-picker-check', '✓');
         check.setAttribute('aria-hidden', 'true');
         tile.append(icon, element('strong', 'station-picker-name', station.name), element('span', 'station-picker-genre', (station.genre || 'Radio')+(genre && station.genre !== genre ? ' • also '+genre : '')), check);
-        updateTileMonitor(tile, station);
+        updateTileWarning(tile, station);
         tile.addEventListener('click', () => {
           // Synchronous dispatch preserves the user gesture for audio playback.
           // The player handles already-playing stations, pause, and retries.
@@ -173,7 +161,7 @@
     return {
       setSelected(station) { current = station; assignSelection(); },
       refreshStatus() {
-        grid.querySelectorAll('.station-picker-tile').forEach(tile => updateTileMonitor(tile, stations[Number(tile.dataset.pickerIndex)]));
+        grid.querySelectorAll('.station-picker-tile').forEach(tile => updateTileWarning(tile, stations[Number(tile.dataset.pickerIndex)]));
       }
     };
   }

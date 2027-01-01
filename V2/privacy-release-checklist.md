@@ -11,7 +11,7 @@ integration until the applicable items have been resolved. No production changes
   privacy contact. Do not publish a personal address or private email without the owner's decision.
 - Confirm actual Cloudflare Pages/Workers processing, logs and retention, contract/DPA and
   international transfer safeguards. Document legal basis for infrastructure security/delivery and
-  stream monitoring. Map independent third-party stream providers and link to available policies.
+  aggregate station-problem reporting. Map independent third-party stream providers and link to available policies.
 - Test the D1 report schema and preview/production binding separately. Set automatic deletion
   (90 days proposed; actual period to be approved) and verify it runs. Store station, categories,
   submission ID and timestamp only; no IP, user profile, or identifying free text. Confirm

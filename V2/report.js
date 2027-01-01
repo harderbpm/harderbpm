@@ -62,6 +62,7 @@
       if (response.ok && result?.received === true) {
         message.textContent = 'Thank you! Your report has been received.';
         message.classList.add('report-success'); button.textContent = 'Close';
+        document.dispatchEvent(new Event('harderbpm:report-received'));
       } else {
         message.textContent = response.status === 429
           ? 'Too many reports for this station. Please try again later.'

@@ -52,7 +52,7 @@ async function setup(route, storage=new Map()) {
     setInterval(fn){const id=++stats.nextInterval;stats.intervals.add(id);return id;},clearInterval(id){stats.intervals.delete(id);},
     fetch:async addr=>{
       const u=new URL(String(addr),locationURL);stats.requests.push(u.href);
-      if(u.href.includes('harderbpm-stream-status'))return {ok:true,json:async()=>({stations:[]})};
+      if(u.pathname==='/V2/api/station-status')return {ok:true,json:async()=>({reportedIssues:[]})};
       assert.equal(u.origin,origin,'Unexpected external request: '+u.href);
       if(u.pathname==='/stations.json')return {ok:true,json:async()=>stations};
       if(u.pathname.endsWith('.json'))return {ok:true,json:async()=>JSON.parse(src(fileFor(u)))};
@@ -119,7 +119,7 @@ async function startPlaying(t) {
   assert.match(d.title,/Events 2027/);
   assert.equal(d.querySelectorAll('.calendar-card').length,146);
   assert.equal(d.querySelectorAll('.event-map').length,146);
-  assert.equal(t.stats.intervals.size,1);
+  assert.equal(t.stats.intervals.size,2);
   const search=d.querySelector('#filter-search');search.value='BLAK Festival Malaysia 2027';search.dispatchEvent(new t.window.Event('input',{bubbles:true}));
   await t.wait();
   assert.equal(d.querySelector('#results-count').textContent,'1 event found');
@@ -131,20 +131,20 @@ async function startPlaying(t) {
   assert.match(d.title,/BLAK Festival Malaysia/);
   assert.match(d.querySelector('link[rel=canonical]').getAttribute('href'),/blak-festival-malaysia-2027/);
   assert.equal(d.querySelector('.detail-art .map-location-label').textContent,'Genting Highlands');
-  assert.equal(t.stats.intervals.size,0);
+  assert.equal(t.stats.intervals.size,1);
   const external=d.querySelector('.detail-links a[target=_blank]');
   if(external){const ev=new t.window.Event('click',{bubbles:true,cancelable:true});external.dispatchEvent(ev);assert.equal(ev.defaultPrevented,false);}
   t.history.back();await t.wait();keep();
   assert.equal(t.loc.pathname,'/V2/events/');
   assert.equal(d.querySelector('#results-count').textContent,'1 event found');
   assert.equal(d.querySelectorAll('.event-map').length,1);
-  assert.equal(t.stats.intervals.size,1);
+  assert.equal(t.stats.intervals.size,2);
   t.history.forward();await t.wait();keep();assert.match(t.loc.pathname,/blak-festival-malaysia-2027/);
   t.link('.main-navigation a');await t.wait();keep();
   assert.equal(t.loc.pathname,'/V2/');
   assert.equal(d.querySelectorAll('.station-card').length,stations.length);
   assert.equal(d.querySelector('.station-card.active .station-play-button').textContent,'Pause');
-  assert.equal(t.stats.intervals.size,0);
+  assert.equal(t.stats.intervals.size,1);
   t.link('.footer-links a[href$="privacy.html"]');await t.wait();keep();
   assert.match(t.loc.pathname,/privacy/);
   assert.match(d.title,/Privacy/);

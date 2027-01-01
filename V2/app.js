@@ -32,8 +32,11 @@
   if (label?.tagName === 'LABEL') {
     const span = textElement('span','player-label',label.textContent); label.replaceWith(span);
   }
-  const statusEndpoint = 'https://harderbpm-stream-status.robbertinlog.workers.dev';
-  let stations = [], monitor = new Map(), filter = '', selected = null, active = null, state = 'idle', picker = null;
+  const statusEndpoint = '/V2/api/station-status';
+  const warningLabel = '⚠ Reported issues';
+  const selectedWarning = textElement('span','player-reported-issues',warningLabel);
+  selectedWarning.hidden = true; playerState.after(selectedWarning);
+  let stations = [], reportedIssues = new Set(), filter = '', selected = null, active = null, state = 'idle', picker = null;
   let ready = false, stationsFailed = false;
   const readyCallbacks = new Set(), selectionCallbacks = new Set();
   const notify = (callbacks, value) => callbacks.forEach(callback => {
@@ -90,7 +93,15 @@
     if (ready || stationsFailed) renderStations();
     refreshButtons();
   }
-  const stationStatus = station => monitor.get(station.name) || 'unknown';
+  const stationStatus = station => reportedIssues.has(station.name);
+  function updateWarnings() {
+    for (const card of document.querySelectorAll('#station-list .station-card')) {
+      const station = stations[Number(card.dataset.index)];
+      if (station) card.querySelector('.station-status').hidden = !stationStatus(station);
+    }
+    selectedWarning.hidden = !selected || !stationStatus(selected);
+    picker?.refreshStatus();
+  }
   const isActive = () => ['playing','connecting','buffering'].includes(state);
   function refreshButtons() {
     document.querySelectorAll('#station-list .station-card').forEach(card => {
@@ -98,10 +109,11 @@
       if (!station) return;
       const current = station === selected; card.classList.toggle('active', current);
       const button = card.querySelector('button'), stop = current && isActive();
-      button.textContent = stop ? 'Pause' : stationStatus(station) === 'offline' ? 'Try anyway' : 'Listen live';
+      button.textContent = stop ? 'Pause' : 'Listen live';
       button.setAttribute('aria-label', (stop ? 'Pause ' : 'Listen to ') + station.name);
     });
     picker?.setSelected(selected);
+    selectedWarning.hidden = !selected || !stationStatus(selected);
     playerButton.disabled = !selected;
     report.disabled = !selected; report.dataset.reportStation = selected?.name || '';
     playerButton.textContent = isActive() ? '❚❚' : '▶';
@@ -129,9 +141,10 @@
       const button = textElement('button','station-play-button','Listen live'); button.type = 'button';
       button.addEventListener('click', () => toggleStation(station));
       const problem = textElement('button','station-report','⚑ Report a problem'); problem.type = 'button'; problem.dataset.reportStation = station.name;
-      const status = stationStatus(station);
+      const warning = textElement('p','station-status reported',warningLabel);
+      warning.hidden = !stationStatus(station);
       card.append(textElement('div','station-initials',station.shortName || 'BPM'),textElement('h3','',station.name),
-        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),textElement('p','station-status ' + status,status==='unknown' && station.linkVerification==='https-audio-head' && /^\d{4}-\d{2}-\d{2}$/.test(station.lastVerified || '') ? 'Link checked: '+station.lastVerified : 'Monitor: ' + status),button,problem);
+        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),warning,button,problem);
       list.append(card);
     }
     refreshButtons();
@@ -182,15 +195,29 @@
   playerButton.addEventListener('click', () => {if(selected) toggleStation(selected);});
   volume.addEventListener('input', () => {if(active) active.element.volume = Number(volume.value);});
   select.addEventListener('change', () => chooseStation(select.value === '' ? null : stations[Number(select.value)] || null));
-  async function loadMonitor() {
+  let lastStatusAttempt = 0, statusInFlight = false, lastStatusSuccess = 0;
+  async function loadReportedIssues(force = false) {
+    if (statusInFlight || (!force && Date.now() - lastStatusAttempt < 30000)) return;
+    if (document.visibilityState === 'hidden') return;
+    statusInFlight = true; lastStatusAttempt = Date.now();
     try {
-      const response = await fetch(statusEndpoint,{signal:AbortSignal.timeout(6000),cache:'no-store'});
-      if (!response.ok) return;
-      const data = await response.json(); if (!Array.isArray(data.stations)) return;
-      monitor = new Map(data.stations.filter(item => typeof item.station === 'string' && ['online','unstable','offline'].includes(item.status)).map(item=>[item.station,item.status]));
-      renderStations(); picker?.refreshStatus();
-    } catch { /* Leave status unknown. Playback is not gated by monitor status. */ }
+      const response = await fetch(statusEndpoint,{signal:AbortSignal.timeout(6000),cache:force?'reload':'default'});
+      if (!response.ok) throw Error('Reports unavailable');
+      const data = await response.json();
+      if (!Array.isArray(data.reportedIssues)) throw Error('Invalid status response');
+      reportedIssues = new Set(data.reportedIssues.filter(name => typeof name === 'string' && stations.some(station => station.name === name)));
+      lastStatusSuccess = Date.now();
+      updateWarnings();
+    } catch {
+      // No negative claim from a failed lookup. Never keep stale warnings indefinitely.
+      if (Date.now() - lastStatusSuccess >= 5 * 60 * 1000) {
+        reportedIssues.clear(); updateWarnings();
+      }
+    } finally {statusInFlight = false;}
   }
+  document.addEventListener('harderbpm:report-received',()=>void loadReportedIssues(true));
+  document.addEventListener('visibilitychange',()=>{if(ready)void loadReportedIssues();});
+  if (typeof setInterval === 'function') setInterval(()=>{if(ready)void loadReportedIssues();},5*60*1000);
   async function init() {
     try {
       const response = await fetch('/stations.json');
@@ -203,7 +230,7 @@
       select.hidden = !!picker; title.hidden = !picker; genre.hidden = !picker;
       ready = true; updatePlayer('idle',stations.length?'Choose a station':'No radio stations available');renderStations();
       notify(readyCallbacks,api);readyCallbacks.clear();
-      void loadMonitor();
+      void loadReportedIssues();
     } catch {stationsFailed=true;updatePlayer('error','Station list unavailable');renderStations();}
   }
 

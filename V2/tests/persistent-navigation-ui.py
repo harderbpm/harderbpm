@@ -27,8 +27,8 @@ try:
             unexpected=[];errors=[]
             def route(r):
                 req=r.request
-                if req.url.startswith(url):r.continue_()
-                elif 'harderbpm-stream-status' in req.url:r.fulfill(json={'stations':[]})
+                if req.url==url+'V2/api/station-status':r.fulfill(json={'reportedIssues':[]})
+                elif req.url.startswith(url):r.continue_()
                 else:unexpected.append(req.url);r.abort()
             page.route('**/*',route);page.add_init_script(MOCK)
             page.on('pageerror',lambda e: errors.append(str(e)))
