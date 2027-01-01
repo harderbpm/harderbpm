@@ -48,6 +48,9 @@ function refreshButtons() {
     button.setAttribute("aria-label", (stop ? "Pause " : "Listen to ") + station.name);
   });
   playerButton.disabled = !selected;
+  const report = byId("player-report");
+  report.disabled = !selected;
+  report.dataset.reportStation = selected?.name || "";
   playerButton.textContent = isActive() ? "❚❚" : "▶";
   playerButton.setAttribute("aria-label", isActive() ? "Pause radio" : "Play radio");
 }
@@ -75,12 +78,15 @@ function renderStations() {
     const button = textElement("button", "station-play-button", "Listen live");
     button.type = "button";
     button.addEventListener("click", () => toggleStation(station));
+    const report = textElement("button", "station-report", "⚑ Report a problem");
+    report.type = "button";
+    report.dataset.reportStation = station.name;
     card.append(
       textElement("div", "station-initials", station.shortName || "BPM"),
       textElement("h3", "", station.name),
       textElement("p", "station-genre", station.genre),
       textElement("p", "station-status " + status, "Monitor: " + status),
-      button
+      button, report
     );
     list.append(card);
   }
