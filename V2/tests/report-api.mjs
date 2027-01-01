@@ -17,7 +17,7 @@ const originalFetch=globalThis.fetch;
 globalThis.fetch=async (target,options)=>{
   assert.equal(target,'https://api.cloudflare.com/client/v4/accounts/'+'0'.repeat(32)+'/email/sending/send');
   assert.equal(options.headers.Authorization,'Bearer test-token-not-a-secret');
-  assert.equal(options.redirect,'error');
+  assert.equal(options.redirect,'manual');
   const message=JSON.parse(options.body);mails.push(message);
   assert.equal(message.to,config.REPORT_EMAIL_TO);assert.equal(message.from,config.REPORT_EMAIL_FROM);
   assert.equal(Object.keys(message).sort().join(','),'from,subject,text,to');

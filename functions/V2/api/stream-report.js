@@ -37,7 +37,8 @@ async function notifyOwner(env, report) {
       {method:'POST',headers:{Authorization:'Bearer '+env.CF_EMAIL_API_TOKEN,'Content-Type':'application/json'},
        body:JSON.stringify({to:env.REPORT_EMAIL_TO,from:env.REPORT_EMAIL_FROM,
          subject:'[HarderBPM] Streamprobleem: '+report.station,text}),
-       redirect:'error',signal:AbortSignal.timeout(7000)}
+       // Manual refuses redirects without requiring the newer Workers redirect:error flag.
+       redirect:'manual',signal:AbortSignal.timeout(7000)}
     );
     const result=await response.json().catch(()=>null);
     const includes=values=>Array.isArray(values)&&values.some(v=>typeof v==='string'&&v.toLowerCase()===env.REPORT_EMAIL_TO.toLowerCase());
