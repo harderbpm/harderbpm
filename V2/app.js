@@ -13,6 +13,7 @@ let filter = "";
 let selected = null;
 let active = null;
 let state = "idle";
+let picker = null;
 
 function setMenu(open) {
   navigation.classList.toggle("open", open);
@@ -47,6 +48,7 @@ function refreshButtons() {
     button.textContent = stop ? "Pause" : stationStatus(station) === "offline" ? "Try anyway" : "Listen live";
     button.setAttribute("aria-label", (stop ? "Pause " : "Listen to ") + station.name);
   });
+  picker?.setSelected(selected);
   playerButton.disabled = !selected;
   const report = byId("player-report");
   report.disabled = !selected;
@@ -119,18 +121,30 @@ function disposeAudio() {
   previous.element.load();
 }
 
-function startStation(station) {
-  disposeAudio();
+function setSelectedStation(station) {
   selected = station;
   byId("player-station-name").textContent = station.name;
   byId("player-station-genre").textContent = station.genre;
   byId("player-artwork").textContent = station.shortName || "BPM";
+}
+
+function chooseStation(station) {
+  if (station === selected) return;
+  disposeAudio();
+  setSelectedStation(station);
+  updatePlayer("idle", "Ready to play");
+}
+
+function startStation(station) {
+  disposeAudio();
+  setSelectedStation(station);
   // A fresh element per attempt isolates delayed events from previous stations.
   const previous = byId("audio-player");
   const element = previous.cloneNode(false);
   element.removeAttribute("src");
   element.preload = "none";
   element.volume = Number(volume.value);
+  element.muted = false;
   previous.replaceWith(element);
   const attempt = { element, controller: new AbortController(), timer: null };
   active = attempt;
@@ -184,6 +198,7 @@ async function loadMonitor() {
     ).map(item => [item.station, item.status]));
     // Do not block a visitor's manual playback attempt based on the monitor.
     renderStations();
+    picker?.refreshStatus();
   } catch {
     // Unknown is deliberately different from offline or online.
   }
@@ -199,6 +214,9 @@ async function init() {
       typeof s.genre === "string" && typeof s.stream === "string" &&
       s.stream.startsWith("https://"));
     renderStations();
+    picker = globalThis.HarderBPMStationPicker?.createPicker({
+      stations, selected, onChoose: chooseStation, statusFor: stationStatus
+    }) || null;
     void loadMonitor();
   } catch {
     list.replaceChildren(textElement("p", "", "Radio stations could not be loaded. Please reload to try again."));
