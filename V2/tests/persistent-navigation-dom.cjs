@@ -226,5 +226,31 @@ async function startPlaying(t) {
   const disable=returning.document.getElementById('remember-station');disable.checked=false;disable.dispatchEvent(new returning.window.Event('change',{bubbles:true}));assert.equal(stored.size,0);
   console.log('PASS: device preference end-to-end through actual controller, no autoplay after a fresh page visit.');
   console.log('PASS: persistent audio/selection across home, filtered events, detail, history back/forward, privacy; direct event and privacy entry, same-route navigation, no external audio.');
+  // The actual public root must reach all 17 genres while preserving audio, and
+  // this release deliberately excludes all ad previews and provider code.
+  const pub=await setup('/',new Map(),true), pubKeep=await startPlaying(pub);
+  const links=[...pub.document.querySelectorAll('a.genre-card')].map(e=>({path:e.getAttribute('href'),label:e.querySelector('h3').textContent}));
+  assert.equal(links.length,17);
+  assert.equal([...pub.document.querySelectorAll('.station-card')].filter(e=>!e.hidden).length,6);
+  assert.equal(pub.document.querySelectorAll('[data-ad-slot],.ad-slot').length,0);
+  assert.equal(pub.document.querySelector('link[rel="canonical"]').getAttribute('href'),'https://harderbpm.com/');
+  for (const link of links){
+    pub.link('a.genre-card[href$="'+link.path+'"]');await pub.wait();pubKeep();
+    const main=pub.document.querySelector('.genre-detail');assert.ok(main,link.path);
+    const genre=main.dataset.currentGenre;assert.equal(genre.toUpperCase(),link.label);
+    assert.deepEqual([...pub.document.querySelectorAll('.station-card h3')].map(e=>e.textContent).sort(),matchingStations(genre).sort());
+    assert.equal(pub.document.querySelectorAll('.genre-switcher .genre-chips a').length,17);
+    assert.equal(pub.document.querySelectorAll('[data-ad-slot],.ad-slot').length,0);
+    const evCards=[...pub.document.querySelectorAll('.genre-event-grid .calendar-card')];
+    assert.ok(evCards.length>=1&&evCards.every(e=>JSON.parse(e.dataset.genres).includes(genre)));
+    const relCards=[...pub.document.querySelectorAll('.release-card')];
+    assert.ok(relCards.length>=1&&relCards.every(e=>JSON.parse(e.dataset.releaseGenres).includes(genre)));
+    if(genre==='Hard Techno')assert.equal(evCards.length,3);
+    if(genre==='Crossbreed')assert.ok(pub.document.querySelector('.genre-radio-guide a'));
+    if(genre==='Hardstyle Classics'||genre==='Millennium Hardcore')assert.ok(pub.document.querySelector('.station-genre-note a'));
+    pub.history.back();await pub.wait();pubKeep();assert.equal(pub.loc.pathname,'/');
+  }
+  console.log('PASS: public root reaches all 17 genres, data and radio state verified, no ad placeholders.');
+
 })().catch(err=>{console.error(err);process.exitCode=1;});
 function locHref(t){return t.loc.href;}

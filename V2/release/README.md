@@ -21,3 +21,6 @@ Documentation:
 - https://developers.cloudflare.com/pages/configuration/redirects/
 - https://developers.cloudflare.com/pages/functions/bindings/
 - https://developers.cloudflare.com/pages/configuration/rollbacks/
+
+## 2027-01-01 genre release (owner approved)
+This release selects the genre enhancements from development commit `c2e430373572c35d0bdac242aab674c856f8a673` without any of the advertising changes. Explicitly exclude the advertisement inventory/preview JavaScript, CSS, calendar hook, test fixtures and advertising configuration. Production keeps six visible radio cards; the separate `homepage-v2` branch retains its six advertisement mock positions. The live privacy policy, public routing, robots/sitemap and production database/email functions remain unchanged. The production root and all 17 genre pages are tested separately before publishing.

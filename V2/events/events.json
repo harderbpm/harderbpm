@@ -1963,11 +1963,20 @@
       "Hardstyle",
       "Rawstyle",
       "Hardcore",
-      "Uptempo"
+      "Uptempo",
+      "Hard Techno"
     ],
     "type": "Festival",
-    "description": "Debut festival with Friday devoted to hard techno and Saturday to harder styles.",
+    "description": "Two nights at the debut festival: hard techno on Friday; hardstyle, rawstyle, hardcore and uptempo on Saturday.",
     "lineUp": [
+      "Azaph & Christus Rex",
+      "Eczodia",
+      "Effgi",
+      "Samuel Moriero",
+      "LWO b2b FNRZ",
+      "Attila",
+      "ROSE",
+      "Palo",
       "Act of Rage vs Rejecta",
       "Raveision",
       "Neophyte",
@@ -1983,7 +1992,7 @@
     "ticketStatus": "On sale",
     "eventStatus": "Upcoming",
     "sourceUrl": "https://my.weezevent.com/rising-festival?locale=en-gb",
-    "lastVerified": "2026-12-31",
+    "lastVerified": "2027-01-01",
     "featured": false,
     "sponsored": false
   },
@@ -3255,10 +3264,11 @@
       "Hardstyle",
       "Rawstyle",
       "Hardcore",
-      "Uptempo"
+      "Uptempo",
+      "Hard Techno"
     ],
     "type": "Festival",
-    "description": "Two-day electronic music festival featuring hardstyle at a former industrial site.",
+    "description": "Two days of techno, hard techno, hardstyle and drum & bass at the Hanasaari Power Plant in Helsinki.",
     "lineUp": [
       "Angerfist",
       "Act of Rage",
@@ -3283,7 +3293,7 @@
     "ticketStatus": "On sale",
     "eventStatus": "Upcoming",
     "sourceUrl": "https://www.soundvaultfi.com/festival/",
-    "lastVerified": "2026-12-31",
+    "lastVerified": "2027-01-01",
     "featured": false,
     "sponsored": false
   },
@@ -4279,7 +4289,8 @@
     "country": "DE",
     "genres": [
       "Hardstyle",
-      "Hardcore"
+      "Hardcore",
+      "Hard Techno"
     ],
     "type": "Indoor event",
     "description": "Indoor festival dedicated to hardstyle, hardcore and hard techno.",
@@ -4288,7 +4299,7 @@
     "ticketStatus": "On sale",
     "eventStatus": "Upcoming",
     "sourceUrl": "https://www.myticket.de/de/toxicator-tickets",
-    "lastVerified": "2026-12-31",
+    "lastVerified": "2027-01-01",
     "featured": false,
     "sponsored": false
   }
