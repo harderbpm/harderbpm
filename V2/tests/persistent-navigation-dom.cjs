@@ -12,12 +12,13 @@ const matchingStations=genre=>stations.filter(s=>s.genre===genre||s.genres?.incl
 const origin='https://test.invalid';
 const wait=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));};
 function fileFor(u) {
+  if(u.pathname==='/')return 'index.html';
   let name=u.pathname.slice(1);
   if(name.endsWith('/'))name+='index.html';
   if(name==='V2/privacy')name+=' .html'.replace(' ','');
   return name;
 }
-async function setup(route, storage=new Map()) {
+async function setup(route, storage=new Map(), releaseCandidate=false) {
   let locationURL=new URL(route,origin), idx=0, stack=[{url:locationURL.href,state:null}], currentScript=null;
   const {document,window}=parseHTML(src(fileFor(locationURL)));
   const stats={play:0,pause:0,requests:[],scripts:[],intervals:new Set(),nextInterval:0};
@@ -57,6 +58,7 @@ async function setup(route, storage=new Map()) {
       assert.equal(u.origin,origin,'Unexpected external request: '+u.href);
       if(u.pathname==='/stations.json')return {ok:true,json:async()=>stations};
       if(u.pathname.endsWith('.json'))return {ok:true,json:async()=>JSON.parse(src(fileFor(u)))};
+      if(releaseCandidate&&u.pathname==='/V2/')return {ok:true,url:origin+'/',text:async()=>src('index.html')};
       const name=fileFor(u);
       if(!fs.existsSync(path.join(root,name)))return {ok:false,status:404};
       return {ok:true,url:u.origin+u.pathname+u.search,text:async()=>src(name)};
@@ -112,6 +114,18 @@ async function startPlaying(t) {
   };
 }
 (async()=>{
+  const rootCandidate=await setup('/',new Map(),true), stable=await startPlaying(rootCandidate);
+  assert.equal(rootCandidate.document.querySelector('link[rel=canonical]').getAttribute('href'),'https://harderbpm.com/');
+  assert.equal(rootCandidate.document.querySelector('meta[name=robots]').getAttribute('content'),'noindex, nofollow');
+  rootCandidate.link('.main-navigation a[href="/V2/events/"]');await rootCandidate.wait();stable();
+  assert.equal(rootCandidate.loc.pathname,'/V2/events/');
+  rootCandidate.link('.brand');await rootCandidate.wait();stable();
+  assert.equal(rootCandidate.loc.pathname,'/');
+  rootCandidate.link('.main-navigation a[href$="/V2/genres/"]');await rootCandidate.wait();stable();
+  assert.equal(rootCandidate.loc.pathname,'/V2/genres/');
+  rootCandidate.link('.brand');await rootCandidate.wait();stable();
+  assert.equal(rootCandidate.loc.pathname,'/');
+  console.log('PASS: release candidate root, event and genre navigation, redirect home, canonical, noindex and persistent audio.');
   const t=await setup('/V2/'), keep=await startPlaying(t);
   const d=t.document;
   assert.equal(t.link('.main-navigation a[href="./events/"]').defaultPrevented,true);

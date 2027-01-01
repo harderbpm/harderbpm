@@ -1,106 +1,324 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 
-<!-- Google Consent Mode -->
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-
-  gtag('consent', 'default', {
-    'analytics_storage': 'denied',
-    'ad_storage': 'denied',
-    'ad_user_data': 'denied',
-    'ad_personalization': 'denied'
-  });
-
-  const harderbpmConsent = localStorage.getItem('harderbpm-cookie-consent');
-
-  if (harderbpmConsent === 'accepted') {
-    gtag('consent', 'update', {
-      'analytics_storage': 'granted'
-    });
-  }
-</script>
-
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-HGQ0QMVZG4"></script>
-
-<script>
-  gtag('js', new Date());
-  gtag('config', 'G-HGQ0QMVZG4');
-</script>
-  <!-- Google tag (gtag.js) -->
-  
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
 
-  <title>HarderBPM – Harder Styles Radio</title>
+  <!-- Development version: do not index -->
+  <meta name="robots" content="noindex, nofollow">
 
-  <link rel="stylesheet" href="style.css?dev=1">
+  <title>HarderBPM - Feel the Harder Styles</title>
+
+  <meta name="description"
+        content="Your gateway to Hardcore, Hardstyle, Uptempo, Frenchcore and Hard Techno radio.">
+
+  <!-- Icons -->
+  <link rel="icon" type="image/png"
+        sizes="32x32" href="/favicon-32x32.png">
+
+  <link rel="apple-touch-icon"
+        href="/favicon-192x192.png">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="/V2/style.css">
+
+  <link rel="canonical" href="https://harderbpm.com/">
 </head>
 
 <body>
 
-  <header class="site-header">
-<a href="/" class="logo">
-  <img src="harderbpm-logo.png" alt="HarderBPM">
-</a>
+  <!-- =========================
+       HEADER
+  ========================== -->
 
-    <div class="tagline">
-      Feel the harder styles
+  <header class="site-header">
+
+    <div class="header-container">
+
+      <a href="#home" class="brand">
+        <img src="/harderbpm-logo.png"
+             alt="HarderBPM">
+      </a>
+
+      <nav class="main-navigation"
+           id="main-navigation" aria-label="Main navigation">
+
+        <a href="#home" class="nav-link active">
+          Home
+        </a>
+
+        <a href="/V2/genres/" class="nav-link">
+          Genres
+        </a>
+
+        <a href="/V2/events/" class="nav-link">
+          Events
+        </a>
+
+      </nav>
+
+      <button class="mobile-menu-button"
+              id="mobile-menu-button"
+              type="button"
+              aria-label="Open menu"
+              aria-expanded="false" aria-controls="main-navigation">
+        ☰
+      </button>
+
     </div>
+
   </header>
 
 
-  <main>
+  <!-- =========================
+       DYNAMIC PAGE CONTENT
+  ========================== -->
 
-   <section class="hero">
+  <main id="page-content">
 
-  <div class="hero-content">
+    <!-- HERO -->
 
-    <div class="hero-text-block">
+    <section class="hero" id="home">
 
-      <p class="eyebrow">
-        ONLINE HARDER STYLES RADIO
-      </p>
+      <div class="hero-overlay"></div>
 
-      <h1>
-        YOUR HARDER STYLES.<br>
-        <span>ONE PLACE.</span>
-      </h1>
+      <div class="hero-content">
 
-      <p class="hero-text">
-        Hardcore, Hardstyle, Uptempo and Frenchcore.<br>
-        The best harder styles radiostations.<br>
-        24/7. Free. Everywhere.
-      </p>
+        <span class="hero-label">
+          THE HARDER STYLES RADIO PLATFORM
+        </span>
 
-    </div>
+        <h1>
+          FEEL THE<br>
+          <span>HARDER STYLES</span>
+        </h1>
 
+        <p>
+          One place. The hardest sounds. Live.
+        </p>
 
-    <div class="hero-image">
-      <img
-        src="koptelefoon-hero.png"
-        alt=""
-        aria-hidden="true"
-      >
-    </div>
+        <a href="#live-radio"
+           class="primary-button">
+          START LISTENING
+        </a>
 
-  </div>
+      </div>
 
-</section>
+    </section>
 
 
-    <section class="stations">
+    <!-- LIVE RADIO -->
 
-      <h2>Listen now</h2>
+    <section class="content-section"
+             id="live-radio">
 
-      <div id="station-list">
-        <!-- Stations worden hier door app.js geplaatst -->
+      <div class="section-heading">
+
+        <div>
+          <span class="section-label">
+            TUNE IN
+          </span>
+
+          <h2>LIVE RADIO</h2>
+        </div>
+
+        <span class="live-indicator">
+          LIVE RADIO
+        </span>
+
+      </div>
+
+      <div class="station-filter" id="station-filter" hidden>
+        <p id="station-filter-label" aria-live="polite"></p>
+        <button id="clear-filter" type="button">Show all stations</button>
+      </div>
+      <div class="station-grid"
+           id="station-list">
+
+        <p>Loading radio stations...</p>
+
+      </div>
+
+    </section>
+
+
+    <!-- GENRES -->
+
+    <section class="content-section"
+             id="genres">
+
+      <div class="section-heading">
+
+        <div>
+          <span class="section-label">
+            FIND YOUR SOUND
+          </span>
+
+          <h2>EXPLORE THE HARDER STYLES</h2>
+        </div>
+        <a class="section-link" href="/V2/genres/">VIEW ALL GENRES →</a>
+
+      </div>
+
+      <div class="genre-grid">
+
+        <a href="/V2/genres/hardcore/"
+           class="genre-card genre-hardcore">
+
+          <div class="genre-symbol">☣</div>
+
+          <h3>HARDCORE</h3>
+
+          <p>Raw kicks. Relentless energy.</p>
+
+          <span class="genre-link">
+            EXPLORE →
+          </span>
+
+        </a>
+
+
+        <a href="/V2/genres/hardstyle/"
+           class="genre-card genre-hardstyle">
+
+          <div class="genre-symbol">ϟ</div>
+
+          <h3>HARDSTYLE</h3>
+
+          <p>Melody meets power.</p>
+
+          <span class="genre-link">
+            EXPLORE →
+          </span>
+
+        </a>
+
+
+        <a href="/V2/genres/uptempo/"
+           class="genre-card genre-uptempo">
+
+          <div class="genre-symbol">ϟϟ</div>
+
+          <h3>UPTEMPO</h3>
+
+          <p>Maximum BPM.</p>
+
+          <span class="genre-link">
+            EXPLORE →
+          </span>
+
+        </a>
+
+
+        <a href="/V2/genres/frenchcore/"
+           class="genre-card genre-frenchcore">
+
+          <div class="genre-symbol">⚜</div>
+
+          <h3>FRENCHCORE</h3>
+
+          <p>Fast. Melodic. Distorted.</p>
+
+          <span class="genre-link">
+            EXPLORE →
+          </span>
+
+        </a>
+
+
+        <a href="/V2/genres/hard-techno/"
+           class="genre-card genre-hard-techno">
+
+          <div class="genre-symbol">⚙</div>
+
+          <h3>HARD TECHNO</h3>
+
+          <p>Dark. Driving. Industrial.</p>
+
+          <span class="genre-link">
+            EXPLORE →
+          </span>
+
+        </a>
+
+      </div>
+
+    </section>
+
+
+    <!-- UPCOMING EVENTS -->
+
+    <section class="content-section"
+             id="upcoming-events">
+
+      <div class="section-heading">
+
+        <div>
+
+          <span class="section-label">
+            EXPERIENCE IT LIVE
+          </span>
+
+          <h2>UPCOMING EVENTS</h2>
+
+        </div>
+
+        <a href="/V2/events/"
+           class="section-link">
+          VIEW ALL EVENTS →
+        </a>
+
+      </div>
+
+      <div class="event-grid"
+           id="event-list">
+
+        <article class="event-card">
+
+          <div class="event-image event-placeholder">
+            HARDCORE
+          </div>
+
+          <div class="event-content">
+            <h3><a href="/V2/events/?genre=Hardcore">Hardcore Events</a></h3>
+            <p>Discover confirmed hardcore events →</p>
+          </div>
+
+        </article>
+
+
+        <article class="event-card">
+
+          <div class="event-image event-placeholder">
+            HARDSTYLE
+          </div>
+
+          <div class="event-content">
+            <h3><a href="/V2/events/?genre=Hardstyle">Hardstyle Events</a></h3>
+            <p>Discover confirmed hardstyle events →</p>
+          </div>
+
+        </article>
+
+
+        <article class="event-card">
+
+          <div class="event-image event-placeholder">
+            HARDER STYLES
+          </div>
+
+          <div class="event-content">
+            <h3><a href="/V2/events/">More Events</a></h3>
+            <p>Browse the worldwide calendar →</p>
+          </div>
+
+        </article>
+
       </div>
 
     </section>
@@ -108,122 +326,127 @@
   </main>
 
 
-<div class="player" id="player">
+  <!-- =========================
+       FOOTER
+  ========================== -->
 
-  <div class="player-info">
-    <div class="player-live-dot"></div>
+  <footer class="site-footer">
 
-    <div class="player-text">
-      <div class="player-label">NOW PLAYING</div>
-      <div id="player-station-name">Choose a station</div>
-      <div id="player-station-genre" class="player-genre">
-        Harder styles radio
+    <div class="footer-container">
+
+      <img src="/harderbpm-logo.png"
+           alt="HarderBPM"
+           class="footer-logo">
+
+      <p>One place. The hardest sounds.</p>
+
+      <div class="footer-links">
+
+        <a href="#home">Home</a>
+
+        <a href="/V2/genres/">Genres</a>
+
+        <a href="/V2/events/">Events</a>
+
+        <a href="/V2/privacy.html">Privacy &amp; Cookies</a>
+
       </div>
-    </div>
-  </div>
 
-  <div class="player-controls">
+      <p class="copyright">
+        &copy; 2026 HarderBPM
+      </p>
 
-    <button
-      id="player-button"
-      class="player-button"
-      type="button"
-      aria-label="Play or pause stream"
-    >
-      ▶
-    </button>
-
-  </div>
-
-  <div class="player-volume">
-
-    <span class="volume-icon" aria-hidden="true">
-  <svg viewBox="0 0 24 24">
-    <path d="M4 9v6h4l5 4V5L8 9H4z"/>
-    <path d="M16 8.5c1.3 1.3 1.3 5.7 0 7"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"/>
-    <path d="M19 6c3 3 3 9 0 12"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"/>
-  </svg>
-</span>
-
-    <input
-      id="volume-slider"
-      type="range"
-      min="0"
-      max="1"
-      step="0.05"
-      value="0.5"
-      aria-label="Volume"
-    >
-
-  </div>
-
-  <audio id="audio-player"></audio>
-
-</div>
-
-
-  <script src="app.js?dev=1"></script>
-
-<!-- HarderBPM footer -->
-<footer class="site-footer">
-  <a href="/privacy.html">Privacy & Cookies</a>
-</footer>
-
-  <!-- Cookie banner -->
-  <div
-  id="cookie-banner"
-  class="cookie-banner"
-  role="dialog"
-  aria-label="Cookie preferences"
-  hidden
->
-  <div class="cookie-content">
-   <div class="cookie-text">
-  <strong>Cookies on HarderBPM</strong>
-
-  <p>
-    We use analytical cookies to understand how HarderBPM is used
-    and to improve the website. Necessary functions always remain available.
-  </p>
-
-  <a
-    href="/privacy.html"
-    class="cookie-privacy-link"
-  >
-    Privacy & Cookies
-  </a>
-</div>
     </div>
 
-    <div class="cookie-actions">
-      <button
-        id="cookie-reject"
-        class="cookie-button cookie-button-secondary"
-        type="button"
-      >
-        Necessary only
-      </button>
+  </footer>
 
-      <button
-        id="cookie-accept"
-        class="cookie-button cookie-button-primary"
-        type="button"
-      >
-        Accept
-      </button>
+
+  <!-- =========================
+       PERMANENT RADIO PLAYER
+       Outside dynamic page content
+  ========================== -->
+
+  <div class="radio-player"
+       id="radio-player">
+
+    <div class="player-container">
+
+      <div class="player-station">
+
+        <div class="player-artwork"
+             id="player-artwork">
+          BPM
+        </div>
+
+        <div class="player-station-info"
+             aria-live="polite">
+
+          <span class="player-label">
+            RADIO PLAYER
+          </span>
+
+          <strong id="player-station-name">
+            Select a station
+          </strong>
+
+          <span id="player-station-genre">
+            HarderBPM Radio
+          </span>
+          <span id="player-state">Choose a station to listen</span>
+          <button type="button" id="player-report" class="station-report" data-report-station="" disabled>⚑ Report a problem</button>
+
+        </div>
+
+      </div>
+
+
+      <div class="player-controls">
+
+        <button id="player-button"
+                class="player-play-button"
+                type="button"
+                aria-label="Play radio"
+                disabled>
+          ▶
+        </button>
+
+      </div>
+
+
+      <div class="player-volume">
+
+        <label for="volume-slider">
+          VOLUME
+        </label>
+
+        <input type="range"
+               id="volume-slider"
+               min="0"
+               max="1"
+               step="0.01"
+               value="0.5">
+
+      </div>
+
     </div>
-  </div>
-</div>
 
-<script src="consent.js"></script>
+  </div>
+
+
+  <!-- Permanent audio element -->
+
+  <audio id="audio-player"
+         preload="none">
+  </audio>
+
+
+  <!-- JavaScript modules -->
+
+  <script src="/V2/report.js" defer></script>
+  <script src="/V2/station-picker.js" defer></script>
+  <script type="module"
+          src="/V2/app.js"></script>
 
 </body>
+
 </html>

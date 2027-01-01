@@ -314,7 +314,7 @@
   function enableNavigation() {
     if (typeof location === 'undefined' || typeof history === 'undefined' || typeof DOMParser !== 'function' || typeof addEventListener !== 'function') return;
     const origin = location.origin;
-    const allowed = u => u.origin === origin && /^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|(?:events|genres)(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname);
+    const allowed = u => u.origin === origin && (u.pathname==='/'||u.pathname==='/index.html'||/^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|(?:events|genres)(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname));
     if(!allowed(new URL(location.href))) return;
     let displayedURL = new URL(location.href), request = null, serial = 0, scrollTimer = null;
     const notice = textElement('p','navigation-notice'); notice.hidden = true; notice.setAttribute('role','status');
