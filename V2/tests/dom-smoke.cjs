@@ -61,9 +61,7 @@ async function setup(monitorOK) {
   by("player-button").click();
   await settle();
   assert.match(state(),/Could not start/);
-  d.querySelector("[data-genre=Hardcore]").click();
-  assert.equal(cards().length,stations.filter(s=>s.genre==="Hardcore").length);
-  by("clear-filter").click();
+  assert.ok(d.querySelector('a.genre-card[href="./genres/hardcore/"]'));
   assert.equal(cards().length,stations.length);
   by("mobile-menu-button").click();
   assert.equal(by("mobile-menu-button").getAttribute("aria-expanded"),"true");

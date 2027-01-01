@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import subprocess
 import unicodedata
 from urllib.parse import urlparse
 from xml.sax.saxutils import escape as xml_escape
@@ -150,19 +151,19 @@ def external_link(url,label,css="",sponsored=False):
     rel = "noopener noreferrer" + (" sponsored" if sponsored else "")
     return f'<a class="{E(css)}" href="{E(url)}" target="_blank" rel="{rel}">{E(label)}</a>'
 
-def header(root):
+def header(root, active="events"):
     return f'''
 <header class="site-header"><div class="header-container">
 <a class="brand" href="{root}V2/"><img src="{root}harderbpm-logo.png" alt="HarderBPM"></a>
 <nav class="main-navigation" id="main-navigation" aria-label="Main navigation">
-<a class="nav-link" href="{root}V2/">Home</a><a class="nav-link" href="{root}V2/#genres">Genres</a><a class="nav-link active" aria-current="page" href="{root}V2/events/">Events</a>
+<a class="nav-link" href="{root}V2/">Home</a><a class="nav-link{" active" if active=="genres" else ""}"{" aria-current='page'" if active=="genres" else ""} href="{root}V2/genres/">Genres</a><a class="nav-link{" active" if active=="events" else ""}"{" aria-current='page'" if active=="events" else ""} href="{root}V2/events/">Events</a>
 </nav><button class="mobile-menu-button" id="mobile-menu-button" type="button" aria-label="Open menu" aria-controls="main-navigation" aria-expanded="false">☰</button>
 </div></header>'''
 
 def footer(root):
     return f'''
 <footer class="site-footer calendar-footer"><div class="footer-container"><p>One place. The hardest sounds.</p>
-<div class="footer-links"><a href="{root}V2/">Home</a><a href="{root}V2/#genres">Genres</a><a href="{root}V2/events/">Events</a><a href="{root}V2/privacy.html">Privacy &amp; Cookies</a></div>
+<div class="footer-links"><a href="{root}V2/">Home</a><a href="{root}V2/genres/">Genres</a><a href="{root}V2/events/">Events</a><a href="{root}V2/privacy.html">Privacy &amp; Cookies</a></div>
 <p class="copyright">HarderBPM • Worldwide harder styles radio &amp; events</p></div></footer>
 <div class="radio-player calendar-player" id="radio-player"><div class="player-container"><div class="player-station">
 <div class="player-artwork" id="player-artwork">BPM</div><div class="player-station-info"><label class="player-label" for="radio-select">RADIO PLAYER</label>
@@ -235,7 +236,7 @@ def index_page(events,countries,today):
     years=sorted({2027}|{y for e in events for y in range(int(e["startDate"][:4]),int((e.get("endDate") or e["startDate"])[:4])+1)})
     default_year = today.year if today.year in years else next((year for year in years if year >= today.year), years[-1])
     available_countries=sorted({s["country"] for s in events},key=lambda c:countries[c][0])
-    available_genres=[g for g in GENRES if any(g in s["genres"] for s in events)]
+    available_genres=list(GENRES)
     # Include the documented list of event types and continents; unrepresented choices correctly return no matches.
     select_rows=[
         ("genre","Genre", [("","All genres")]+[(x,x) for x in available_genres],""),
@@ -320,7 +321,7 @@ def detail_page(event,events,countries,today):
     sponsored='<span class="sponsored-tag">Sponsored</span>' if event.get("sponsored") else ""
     related=related_events(event,events)
     related_section=f'<section class="related calendar-heading"><h2>Related Events</h2><div class="calendar-grid">'+ "".join(card(x,countries,today,root,False) for x in related)+"</div></section>" if related else ""
-    genre_links=" · ".join(f'<a href="{root}V2/#genres">{E(g)}</a>' for g in event["genres"])
+    genre_links=" · ".join(f'<a href="{root}V2/genres/{g.lower().replace(" ","-")}/">{E(g)}</a>' for g in event["genres"])
     body=f'''<main class="event-detail"><a class="detail-back" href="{root}V2/events/">← All events</a>
 <div class="detail-art">{artwork(event,root)}</div><article class="detail-main"><div class="event-badges">{badges(event)}</div><h1>{E(event["name"])}</h1>
 <span class="event-status {E(status.lower().replace(" ","-"))}">{E(status)}</span> {sponsored}
@@ -355,6 +356,11 @@ def main():
         for rel,content in out.items():
             dest=args.output/rel;dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_text(content,encoding="utf-8")
+    if args.output.resolve()==BASE.resolve() and args.data.resolve()==(BASE/"events.json").resolve():
+        genres=BASE.parent/"genres"/"build.py"
+        if genres.exists():
+            command=[sys.executable,str(genres),"--today",args.today.isoformat()]+(["--check"] if args.check else [])
+            subprocess.run(command,check=True)
     print(f"Validated {len(events)} events; rendered {len(out)} pages/files"+(" (check only)" if args.check else ""))
     print("By month:",dict(sorted(Counter(e["startDate"][:7] for e in events).items())))
     print("By country:",dict(sorted(Counter(e["country"] for e in events).items())))

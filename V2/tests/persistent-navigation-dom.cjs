@@ -82,7 +82,7 @@ async function setup(route, storage=new Map()) {
       if(node.tagName==='LINK' && node.rel==='stylesheet')setImmediate(()=>node.onload?.());
     }
   };
-  if(route.startsWith('/V2/events/')) {
+  if(route.startsWith('/V2/events/')||route.startsWith('/V2/genres/')) {
     if(route==='/V2/events/')script('V2/events/calendar.js');
     script('V2/events/radio.js');
   } else {script('V2/station-picker.js');script('V2/app.js');}
@@ -159,6 +159,32 @@ async function startPlaying(t) {
   direct.link('.detail-back');await direct.wait();still();
   assert.equal(direct.loc.pathname,'/V2/events/');
   direct.link('.main-navigation a');await direct.wait();still();assert.equal(direct.loc.pathname,'/V2/');
+  const g=await setup('/V2/'), playing=await startPlaying(g);
+  g.link('.main-navigation a[href="./genres/"]');await g.wait();playing();
+  assert.equal(g.loc.pathname,'/V2/genres/');
+  assert.equal(g.document.querySelectorAll('.genre-directory-card').length,17);
+  g.link('.genre-directory-card[href$="/hardcore/"]');await g.wait();playing();
+  assert.equal(g.loc.pathname,'/V2/genres/hardcore/');
+  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent),['Hardcore Radio','SkellyWays Radio','Bluecore','Krach Keller']);
+  const genreCards=[...g.document.querySelectorAll('.calendar-card')];
+  assert.ok(genreCards.length>0&&genreCards.length<=6);
+  assert.ok(genreCards.every(c=>JSON.parse(c.dataset.genres).includes('Hardcore')));
+  assert.equal(g.document.querySelectorAll('.event-map').length,genreCards.length);
+  const releases=[...g.document.querySelectorAll('.release-card')];
+  assert.ok(releases.length>0&&releases.every(c=>JSON.parse(c.dataset.releaseGenres).includes('Hardcore')));
+  g.link('.calendar-card .card-actions a');await g.wait();playing();
+  assert.ok(g.document.querySelector('.event-detail'));
+  g.history.back();await g.wait();playing();assert.equal(g.loc.pathname,'/V2/genres/hardcore/');
+  g.link('.genre-chips a[href$="/rawstyle/"]');await g.wait();playing();
+  assert.equal(g.document.querySelectorAll('.station-card').length,0);
+  assert.match(g.document.querySelector('#station-list').textContent,/No verified Rawstyle/);
+  g.history.back();await g.wait();playing();
+  g.history.forward();await g.wait();playing();
+  const dg=await setup('/V2/genres/hardcore/');assert.equal(dg.document.querySelectorAll('.station-card').length,4);
+  assert.equal(dg.stats.play,0);
+  const directPlaying=await startPlaying(dg);
+  dg.link('.genre-back');await dg.wait();directPlaying();assert.equal(dg.loc.pathname,'/V2/genres/');
+  console.log('PASS: genre directory, exact station/event/release matching, Bumpy maps, direct boot, persisted player and history.');
   const priv=await setup('/V2/privacy.html');assert.ok(priv.document.getElementById('radio-player'));
   assert.ok(priv.ctx.HarderBPMRadio.getStations().length);
   assert.equal(priv.stats.play,0);

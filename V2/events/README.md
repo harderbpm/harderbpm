@@ -5,7 +5,7 @@ Project `harderbpm/harderbpm`, development branch `homepage-v2` only. No changes
 ## Updating the database
 1. Add/update confirmed announcements in `V2/events/events.json`. Every record must carry a verifiable source URL and verification date. Use stable IDs: never rename an ID when an event changes venue/date/status. Keep cancelled/postponed/past entries for archives; never erase their URLs.
 2. Run `python3 V2/events/build.py --check` to validate and render in memory.
-3. Run `python3 V2/events/build.py` to rebuild `index.html`, individual `<id>/index.html` files, and `sitemap.xml`. Commit source data and generated files together in one development commit. Run tests `python3 V2/events/test_build.py` and `node --check V2/events/calendar.js`, `node --check V2/events/radio.js`. Preview with `python3 -m http.server 8000`, then `http://localhost:8000/V2/events/`.
+3. Run `python3 V2/events/build.py` to rebuild `index.html`, individual `<id>/index.html` files, and `sitemap.xml`, plus the genre directory and detail pages in `V2/genres/`. Commit source data and generated files together in one development commit. Run tests `python3 V2/events/test_build.py` and `node --check V2/events/calendar.js`, `node --check V2/events/radio.js`. Preview with `python3 -m http.server 8000`, then `http://localhost:8000/V2/events/`.
 
 ## Record schema
 ```json
@@ -44,7 +44,7 @@ Artwork only when expressly permitted: set artworkPermission to evidence of perm
 
 ## Preview and publication
 - Public preview URL on this branch: https://homepage-v2.harderbpm.pages.dev/V2/events/
-- Calendar includes a separate player with user-initiated stream retrieval only; home player unchanged. Navigation reloads pages so radio must be reselected on each new page. Seamless playback across pages is future work.
+- The shared V2 player retains its audio node across home, calendar, event and genre detail, and privacy navigation. Playback remains user-initiated on a new document.
 - Preview generates `noindex,nofollow` and production-intended canonical URLs; robots tags aren't access controls. Sitemap exists at `V2/events/sitemap.xml` for later integration; **do not submit to search engines or modify root sitemap/robots** until release approval. If V2 is moved to a different production route, change the canonical base before release and configure redirects for established URLs. Remove noindex only after approval and verify actual public canonical paths, sitemap submission, structured data and artwork rights.
 - Client-side local date determines archive view on load; weekly regeneration refreshes static content. Postponed events remain visible until status is confirmed. Cancelled badges retained when archived. The calendar does not invent time zones or end times; explicit source records and user confirmation needed. Search and filters combine; query links preserve selections and canonical is unfiltered.
 - Event cards use 3 columns desktop, 2 tablet and 1 mobile; original black/yellow theme and existing brand assets. Generic placeholders render safely without external artwork.

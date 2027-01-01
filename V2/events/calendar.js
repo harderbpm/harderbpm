@@ -15,6 +15,10 @@
   const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   const selects=['genre','country','continent','month','year','type','sort'];
   const defaultYear=byId('filter-year').value;
+  const genreSelect=byId('filter-genre');
+  for(const name of ['Hardstyle','Rawstyle','Euphoric Hardstyle','Hardstyle Classics','Hardcore','Mainstream Hardcore','Early Hardcore','Millennium Hardcore','Uptempo','Frenchcore','Terror','Speedcore','Industrial Hardcore','Crossbreed','Hard Dance','Hard Techno','Other Harder Styles']){
+    if(![...genreSelect.options].some(o=>o.value===name)){const o=document.createElement('option');o.value=name;o.textContent=name;genreSelect.append(o);}
+  }
   const params=new URLSearchParams(location.search);
   for(const key of selects){const el=byId('filter-'+key);if(params.has(key)&&[...el.options].some(o=>o.value===params.get(key)))el.value=params.get(key)}
   if(params.has('q'))byId('filter-search').value=params.get('q');

@@ -69,12 +69,21 @@
     const menuButton = byId('mobile-menu-button'), navigation = byId('main-navigation');
     menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
     navigation?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
-    filter = '';
-    document.querySelectorAll('[data-genre]').forEach(link => {
+    const pageFilter = byId('station-list')?.dataset.stationGenre || '';
+    filter = pageFilter;
+    // Regenerated pages use real genre routes; upgrade older static preview links too.
+    if (typeof location !== 'undefined') {
+      const known = new Set(['Hardstyle','Rawstyle','Euphoric Hardstyle','Hardstyle Classics','Hardcore','Mainstream Hardcore','Early Hardcore','Millennium Hardcore','Uptempo','Frenchcore','Terror','Speedcore','Industrial Hardcore','Crossbreed','Hard Dance','Hard Techno','Other Harder Styles']);
+      document.querySelectorAll('a[href$="#genres"]').forEach(link => {
+        const name = link.textContent.trim();
+        if (known.has(name) || name.toLowerCase() === 'genres') link.href = new URL('/V2/genres/' + (known.has(name) ? name.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '/' : ''), location.href).href;
+      });
+    }
+    document.querySelectorAll('a[data-genre]').forEach(link => {
       link.addEventListener('click', () => { filter = link.dataset.genre; renderStations(); });
     });
-    byId('clear-filter')?.addEventListener('click', () => {filter = ''; renderStations();});
-    document.querySelector('.primary-button')?.addEventListener('click', () => {filter = ''; renderStations();});
+    byId('clear-filter')?.addEventListener('click', () => {filter = pageFilter; renderStations();});
+    document.querySelector('.primary-button')?.addEventListener('click', () => {filter = pageFilter; renderStations();});
     const oldLink = document.querySelector('.calendar-footer a[href$="privacy.html"]');
     if (oldLink && typeof location !== 'undefined') oldLink.href = new URL('/V2/privacy.html', location.href).href;
     player.classList.toggle('calendar-player', !!document.querySelector('.calendar-footer'));
@@ -99,16 +108,22 @@
     playerButton.setAttribute('aria-label', isActive() ? 'Pause radio' : 'Play radio');
   }
   function updatePlayer(nextState, message) {state = nextState; playerState.textContent = message; refreshButtons();}
+  function matchesGenre(station, name) {
+    if (!name || station.genre === name || (Array.isArray(station.genres) && station.genres.includes(name))) return true;
+    const desc = typeof station.description === 'string' ? station.description : '';
+    // Genre names are fixed catalogue labels (letters and spaces).
+    return new RegExp('(^|[^\\w-])' + name + '(?=$|[^\\w-])','i').test(desc);
+  }
   function renderStations() {
     const list = byId('station-list'), filterBar = byId('station-filter');
     if (!list) return;
     list.replaceChildren();
     if (stationsFailed) {list.append(textElement('p','','Radio stations could not be loaded. Please reload to try again.'));return;}
-    const shown = stations.filter(station => !filter || station.genre === filter);
+    const shown = stations.filter(station => matchesGenre(station,filter));
     if (filterBar) filterBar.hidden = !filter;
     const filterLabel = byId('station-filter-label');
     if (filterLabel) filterLabel.textContent = filter ? filter + ' · ' + shown.length + ' stations' : '';
-    if (!shown.length) {list.append(textElement('p','','No stations in this genre yet.'));return;}
+    if (!shown.length) {list.append(textElement('p','genre-empty',filter ? 'No verified ' + filter + ' radio stations in our catalogue yet.' : 'No radio stations in our catalogue yet.'));return;}
     for (const station of shown) {
       const card = textElement('article','station-card'); card.dataset.index = String(stations.indexOf(station));
       const button = textElement('button','station-play-button','Listen live'); button.type = 'button';
@@ -116,7 +131,7 @@
       const problem = textElement('button','station-report','⚑ Report a problem'); problem.type = 'button'; problem.dataset.reportStation = station.name;
       const status = stationStatus(station);
       card.append(textElement('div','station-initials',station.shortName || 'BPM'),textElement('h3','',station.name),
-        textElement('p','station-genre',station.genre),textElement('p','station-status ' + status,'Monitor: ' + status),button,problem);
+        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),textElement('p','station-status ' + status,'Monitor: ' + status),button,problem);
       list.append(card);
     }
     refreshButtons();
@@ -197,7 +212,7 @@
   function enableNavigation() {
     if (typeof location === 'undefined' || typeof history === 'undefined' || typeof DOMParser !== 'function' || typeof addEventListener !== 'function') return;
     const origin = location.origin;
-    const allowed = u => u.origin === origin && /^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|events(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname);
+    const allowed = u => u.origin === origin && /^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|(?:events|genres)(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname);
     if(!allowed(new URL(location.href))) return;
     let displayedURL = new URL(location.href), request = null, serial = 0, scrollTimer = null;
     const notice = textElement('p','navigation-notice'); notice.hidden = true; notice.setAttribute('role','status');
@@ -295,6 +310,7 @@
         if(!target.search && url.search)target.search=url.search;
         const doc=new DOMParser().parseFromString(await response.text(),'text/html');
         const expected = /^\/V2\/privacy/.test(target.pathname) ? '.privacy-page'
+          : /^\/V2\/genres(?:\/|$)/.test(target.pathname) ? '.genre-page'
           : /^\/V2\/events(?:\/?|\/index\.html)$/.test(target.pathname) ? '#event-filters'
           : /^\/V2\/events\//.test(target.pathname) ? '.event-detail' : '#page-content';
         if(!doc.title || !doc.querySelector(expected)) throw Error('Unexpected page document');
