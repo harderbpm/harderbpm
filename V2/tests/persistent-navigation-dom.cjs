@@ -116,7 +116,7 @@ async function startPlaying(t) {
 (async()=>{
   const rootCandidate=await setup('/',new Map(),true), stable=await startPlaying(rootCandidate);
   assert.equal(rootCandidate.document.querySelector('link[rel=canonical]').getAttribute('href'),'https://harderbpm.com/');
-  assert.equal(rootCandidate.document.querySelector('meta[name=robots]').getAttribute('content'),'noindex, nofollow');
+  assert.equal(rootCandidate.document.querySelector('meta[name=robots]').getAttribute('content'),'index, follow');
   rootCandidate.link('.main-navigation a[href="/V2/events/"]');await rootCandidate.wait();stable();
   assert.equal(rootCandidate.loc.pathname,'/V2/events/');
   rootCandidate.link('.brand');await rootCandidate.wait();stable();
@@ -125,7 +125,7 @@ async function startPlaying(t) {
   assert.equal(rootCandidate.loc.pathname,'/V2/genres/');
   rootCandidate.link('.brand');await rootCandidate.wait();stable();
   assert.equal(rootCandidate.loc.pathname,'/');
-  console.log('PASS: release candidate root, event and genre navigation, redirect home, canonical, noindex and persistent audio.');
+  console.log('PASS: release candidate root, event and genre navigation, redirect home, canonical, indexability and persistent audio.');
   const t=await setup('/V2/'), keep=await startPlaying(t);
   const d=t.document;
   assert.equal(t.link('.main-navigation a[href="./events/"]').defaultPrevented,true);
