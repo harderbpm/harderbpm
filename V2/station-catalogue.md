@@ -13,3 +13,7 @@ Initial test results:
 Candidates with unsuccessful or unverifiable links, including additional sunshine live channels, several Zeno stations and the former StarCore channel, were not added. No broadcaster logos or audio files were copied.
 
 For maintenance, only add or update stations using supported official names/genres, stable original HTTPS links and source URLs. Do not equate 403 or policy-blocked checks with proven broadcaster outage. After changes, run `python V2/genres/build.py --today YYYY-MM-DD`, `node V2/tests/report-api.mjs`, and the synthetic radio navigation/picker tests. Keep production unchanged until release approval.
+
+## Bumpy card artwork
+
+The owner supplied the original 15-tile HarderBPM mascot sheet. The tiles are used as decorative station card images, not broadcaster logos. All 15 are distributed in a seeded random order over the 29 stations; `bumpyArt` is a fixed 1–15 assignment in the catalogue. Images are served locally as individual WebP assets and lazy loaded. A station added without an assigned number receives a stable name-based fallback. No stream URL or station metadata is changed by artwork assignment.

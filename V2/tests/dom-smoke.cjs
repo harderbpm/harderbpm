@@ -47,6 +47,14 @@ async function setup(statusOK,ranked=[]) {
   assert.equal(cards().length,stations.length);
   assert.equal(by("player-button").disabled,true);
   assert.equal(cards().filter(c=>!c.hidden).length,6);
+  assert.equal(cards().map(c=>c.querySelector('img.station-mascot')).filter(Boolean).length,stations.length);
+  assert.equal(new Set(cards().map(c=>c.querySelector('img.station-mascot').getAttribute('src'))).size,15);
+  for(const s of stations) {
+    const img=card(s.name).querySelector('img.station-mascot');
+    assert.equal(img.getAttribute('src'),'/V2/station-art/bumpy-'+String(s.bumpyArt).padStart(2,'0')+'.webp');
+    assert.equal(img.getAttribute('alt'),'');
+    assert.equal(card(s.name).querySelector('.station-initials'),null);
+  }
   assert.equal(cards()[0].querySelector(".station-highlight-badge").textContent,"♫ Discover");
   assert.equal(cards()[1].querySelector(".station-highlight-badge").textContent,"✦ Featured");
   assert.equal(cards().filter(c=>c.classList.contains("station-highlight")).length,2);
@@ -82,7 +90,7 @@ async function setup(statusOK,ranked=[]) {
     const value = el.getAttribute("src") || el.getAttribute("href");
     if (!value) continue;
     if (value.startsWith("#")) assert.ok(by(value.slice(1)),value);
-    else assert.ok(fs.existsSync(path.resolve(dir,value.split(/[?#]/)[0])),value);
+    else assert.ok(fs.existsSync(value.startsWith("/")?path.resolve(dir,"..",value.slice(1).split(/[?#]/)[0]):path.resolve(dir,value.split(/[?#]/)[0])),value);
   }
   for(const match of fs.readFileSync(path.join(dir,"style.css"),"utf8").matchAll(/url\(["']?([^)"']+)["']?\)/g)) {
     assert.ok(fs.existsSync(path.resolve(dir,match[1])),match[1]);

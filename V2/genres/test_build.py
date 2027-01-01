@@ -29,6 +29,7 @@ class TestGenres(unittest.TestCase):
         today=date(2027,1,1)
         files=build.output_files(events,stations,releases,countries,today)
         self.assertEqual(len(files),19)
+        self.assertEqual(len({s['bumpyArt'] for s in stations}),15)
         for genre in build.calendar.GENRES:
             p=build.BASE/build.slug(genre)/'index.html'
             page=Page(files[build.slug(genre)+'/index.html'])
@@ -37,6 +38,8 @@ class TestGenres(unittest.TestCase):
             releases_shown=[a['data-release-id'] for t,a in page.tags if 'data-release-id' in a]
             self.assertEqual(releases_shown,[e['id'] for e in build.recent_releases(releases,genre,today)])
             self.assertEqual(sum(t=='details' and a.get('class')=='release-more' for t,a in page.tags),int(len(releases_shown)>6))
+            artwork=[a['src'] for t,a in page.tags if t=='img' and a.get('class')=='station-mascot']
+            self.assertEqual(artwork,[f"../../../V2/station-art/bumpy-{build.bumpy_art_number(s):02d}.webp" for s in stations if build.matches_station(s,genre)])
             self.assertIn(('meta',{'name':'robots','content':'noindex, nofollow'}),page.tags)
             self.assertIn(('link',{'rel':'canonical','href':build.CANONICAL+build.slug(genre)+'/'}),page.tags)
             for tag,a in page.tags:

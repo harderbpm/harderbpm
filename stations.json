@@ -3,7 +3,8 @@
     "name": "Hardcore Radio",
     "shortName": "HR",
     "genre": "Hardcore",
-    "stream": "https://stream.hardcoreradio.nl:9000/hcr.ogg"
+    "stream": "https://stream.hardcoreradio.nl:9000/hcr.ogg",
+    "bumpyArt": 9
   },
   {
     "name": "Real Hardstyle Radio",
@@ -11,7 +12,8 @@
     "genre": "Hardstyle",
     "stream": "https://stream.realhardstyle.nl/",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 14
   },
   {
     "name": "Hardstyle FM",
@@ -20,7 +22,8 @@
     "description": "24/7 hardstyle radio",
     "stream": "https://hardstylefm.stream.laut.fm/hardstylefm",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 12
   },
   {
     "name": "sunshine live - Schranz",
@@ -29,14 +32,16 @@
     "description": "Hard Techno & Schranz",
     "stream": "https://stream.sunshine-live.de/schranz/mp3-192",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 10
   },
   {
     "name": "SkellyWays Radio",
     "shortName": "SW",
     "genre": "Hardcore",
     "description": "Hardcore radio",
-    "stream": "https://s31.ssl-stream.com:8060/radio.mp3"
+    "stream": "https://s31.ssl-stream.com:8060/radio.mp3",
+    "bumpyArt": 8
   },
   {
     "name": "Frenchcore Radio",
@@ -45,7 +50,8 @@
     "description": "Frenchcore radio",
     "stream": "https://stream.laut.fm/frenchcoreradio",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 11
   },
   {
     "name": "Bluecore",
@@ -54,7 +60,8 @@
     "description": "Hardcore, Frenchcore & Uptempo",
     "stream": "https://stream.laut.fm/bluecore",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 7
   },
   {
     "name": "Krach Keller",
@@ -63,7 +70,8 @@
     "description": "Hardcore & Uptempo",
     "stream": "https://stream.laut.fm/krach-keller",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 3
   },
   {
     "name": "Hardcore Power Radio",
@@ -83,7 +91,8 @@
     "sourceUrl": "https://www.hardcorepower.nl/player",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Netherlands"
+    "countryName": "Netherlands",
+    "bumpyArt": 2
   },
   {
     "name": "Harder.fm",
@@ -100,7 +109,8 @@
     "sourceUrl": "https://harder.fm/en/",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Netherlands"
+    "countryName": "Netherlands",
+    "bumpyArt": 5
   },
   {
     "name": "HARDCORERADIO.CZ",
@@ -119,7 +129,8 @@
     "sourceUrl": "https://www.hardcoreradio.cz/",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Czechia"
+    "countryName": "Czechia",
+    "bumpyArt": 15
   },
   {
     "name": "Bounce Radio",
@@ -134,7 +145,8 @@
     "sourceUrl": "https://www.bounceradio.co.uk/",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "United Kingdom"
+    "countryName": "United Kingdom",
+    "bumpyArt": 1
   },
   {
     "name": "HardBase.FM",
@@ -152,7 +164,8 @@
     "sourceUrl": "https://www.hardbase.fm/streamlinks",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Germany"
+    "countryName": "Germany",
+    "bumpyArt": 13
   },
   {
     "name": "Blutonium Radio",
@@ -168,7 +181,8 @@
     "stream": "https://blutoniumradio.stream.laut.fm/blutoniumradio",
     "sourceUrl": "https://laut.fm/blutoniumradio",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 4
   },
   {
     "name": "Ground FM",
@@ -185,7 +199,8 @@
     "stream": "https://groundfm.stream.laut.fm/groundfm",
     "sourceUrl": "https://laut.fm/groundfm",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 6
   },
   {
     "name": "Freestyleradio 01",
@@ -200,7 +215,8 @@
     "stream": "https://freestyleradio01.stream.laut.fm/freestyleradio01",
     "sourceUrl": "https://laut.fm/freestyleradio01",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 12
   },
   {
     "name": "Tekkzilla FM",
@@ -216,7 +232,8 @@
     "stream": "https://tekkzilla-fm.stream.laut.fm/tekkzilla-fm",
     "sourceUrl": "https://laut.fm/tekkzilla-fm",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 13
   },
   {
     "name": "J Town Hardstyle",
@@ -231,7 +248,8 @@
     "stream": "https://jtown-hardstyle.stream.laut.fm/jtown-hardstyle",
     "sourceUrl": "https://laut.fm/jtown-hardstyle",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 11
   },
   {
     "name": "Deutscherkrach",
@@ -246,7 +264,8 @@
     "stream": "https://deutscherkrach.stream.laut.fm/deutscherkrach",
     "sourceUrl": "https://laut.fm/deutscherkrach",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 8
   },
   {
     "name": "Alineum-Radio",
@@ -262,7 +281,8 @@
     "stream": "https://alineum-radio.stream.laut.fm/alineum-radio",
     "sourceUrl": "https://laut.fm/alineum-radio",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 7
   },
   {
     "name": "Hard FM (laut.fm)",
@@ -277,7 +297,8 @@
     "stream": "https://hard-fm.stream.laut.fm/hard-fm",
     "sourceUrl": "https://laut.fm/hard-fm",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 1
   },
   {
     "name": "Terrorpiet 1 Radio",
@@ -293,7 +314,8 @@
     "stream": "https://terrorpiet1radio.stream.laut.fm/terrorpiet1radio",
     "sourceUrl": "https://laut.fm/terrorpiet1radio",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 4
   },
   {
     "name": "RAW Radio Germany",
@@ -309,7 +331,8 @@
     "sourceUrl": "https://laut.fm/rawradiogermany",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Germany"
+    "countryName": "Germany",
+    "bumpyArt": 3
   },
   {
     "name": "Harderstyles By Rosko",
@@ -325,7 +348,8 @@
     "stream": "https://harderstyles-by-rosko.stream.laut.fm/harderstyles-by-rosko",
     "sourceUrl": "https://laut.fm/harderstyles-by-rosko",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 10
   },
   {
     "name": "Hardstation 1",
@@ -341,7 +365,8 @@
     "stream": "https://hardstation1.stream.laut.fm/hardstation1",
     "sourceUrl": "https://laut.fm/hardstation1",
     "lastVerified": "2027-01-01",
-    "linkVerification": "https-audio-head"
+    "linkVerification": "https-audio-head",
+    "bumpyArt": 9
   },
   {
     "name": "I Love Hardstyle",
@@ -356,7 +381,8 @@
     "sourceUrl": "https://ilovemusic.de/streams",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Germany"
+    "countryName": "Germany",
+    "bumpyArt": 6
   },
   {
     "name": "HardBestFM - Hardstyle",
@@ -370,7 +396,8 @@
     "sourceUrl": "https://www.hardbest.cn/",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "China"
+    "countryName": "China",
+    "bumpyArt": 14
   },
   {
     "name": "HardBestFM - Hardcore",
@@ -384,7 +411,8 @@
     "sourceUrl": "https://www.hardbest.cn/",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "China"
+    "countryName": "China",
+    "bumpyArt": 5
   },
   {
     "name": "Radio Record - Hardstyle",
@@ -398,6 +426,7 @@
     "sourceUrl": "https://www.radiorecord.ru/station/teo",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "countryName": "Russia"
+    "countryName": "Russia",
+    "bumpyArt": 15
   }
 ]

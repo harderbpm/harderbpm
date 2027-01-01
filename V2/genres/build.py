@@ -132,10 +132,19 @@ def release_card(release):
 <h3>{E(release['title'])}</h3><p class="release-artist">{E(artist)}</p>{label}<div class="event-badges">{''.join(f'<span class="event-badge">{E(g)}</span>' for g in release['genres'])}</div>
 <div class="release-actions">{official}{source}</div></div></article>'''
 
+def bumpy_art_number(station):
+    number=station.get("bumpyArt")
+    if type(number) is int and 1 <= number <= 15:
+        return number
+    hash_value=0
+    for character in station["name"]:
+        hash_value=(hash_value*31+ord(character)) & 0xffffffff
+    return hash_value%15+1
+
 def detail_page(genre,events,stations,releases,countries,today):
     root="../../../"
     matched=[s for s in stations if matches_station(s,genre)]
-    station_fallback="".join(f'''<article class="station-card"><div class="station-initials">{E(s.get("shortName") or "BPM")}</div><h3>{E(s["name"])}</h3><p class="station-genre">{E(s["genre"])}</p><p>Enable JavaScript to listen.</p></article>''' for s in matched)
+    station_fallback="".join(f'''<article class="station-card"><div class="station-artwork"><img class="station-mascot" src="{root}V2/station-art/bumpy-{bumpy_art_number(s):02d}.webp" width="300" height="334" alt="" loading="lazy" decoding="async"></div><h3>{E(s["name"])}</h3><p class="station-genre">{E(s["genre"])}</p><p>Enable JavaScript to listen.</p></article>''' for s in matched)
     if not station_fallback:
         station_fallback=f'<p class="genre-empty">No verified {E(genre)} radio stations in our catalogue yet.</p>'
     upcoming=active_events(events,genre,today)

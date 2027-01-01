@@ -151,6 +151,13 @@
     toggle.textContent = expandedStations ? 'Show less' : 'Show more ('+Math.max(0,cards.length-PAGE_SIZE)+')';
     toggle.setAttribute('aria-expanded',String(expandedStations));
   }
+  function bumpyArtNumber(station) {
+    if (Number.isInteger(station.bumpyArt) && station.bumpyArt >= 1 && station.bumpyArt <= 15) return station.bumpyArt;
+    // Keep an unassigned future station stable across filtering, rankings and revisits.
+    let hash=0;
+    for (const character of station.name) hash=(Math.imul(hash,31)+character.codePointAt(0))>>>0;
+    return hash%15+1;
+  }
   function renderStations() {
     const list = byId('station-list'), filterBar = byId('station-filter');
     if (!list) return;
@@ -175,7 +182,12 @@
       const problem = textElement('button','station-report','⚑ Report a problem'); problem.type = 'button'; problem.dataset.reportStation = station.name;
       const warning = textElement('p','station-status reported',warningLabel);
       warning.hidden = !stationStatus(station);
-      const artwork = textElement('div','station-initials',station.shortName || 'BPM');
+      const artwork = textElement('div','station-artwork');
+      const mascot = textElement('img','station-mascot');
+      mascot.src = '/V2/station-art/bumpy-'+String(bumpyArtNumber(station)).padStart(2,'0')+'.webp';
+      mascot.alt = ''; // decorative HarderBPM mascot, not a station logo
+      mascot.width=300;mascot.height=334;mascot.loading='lazy';mascot.decoding='async';
+      artwork.append(mascot);
       if (highlight) {
         card.classList.add('station-highlight',highlight);
         const badge = textElement('span','station-highlight-badge',highlight==='most-played'?'★ Most played':highlight==='featured'?'✦ Featured':'♫ Discover');
