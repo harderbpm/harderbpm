@@ -43,6 +43,7 @@ try:
                 trigger=page.locator("#station-picker-trigger")
                 expect(trigger).to_be_visible()
                 expect(page.locator("#player-button")).to_be_disabled()
+                assert page.evaluate("window.playCount")==0
                 trigger.click()
                 dlg=page.locator("#station-picker");expect(dlg).to_be_visible()
                 expect(dlg.locator(".station-picker-tile")).to_have_count(len(STATIONS))
@@ -54,19 +55,18 @@ try:
                 expect(dlg.locator(".station-picker-tile")).to_have_count(sum(s["genre"]=="Hardstyle" for s in STATIONS))
                 dlg.get_by_role("button",name="Real Hardstyle Radio",exact=False).click()
                 expect(dlg).not_to_be_visible()
-                assert page.evaluate("window.playCount")==0
+                assert page.evaluate("window.playCount")==1
                 expect(page.locator("#player-station-name")).to_have_text("Real Hardstyle Radio")
                 expect(page.locator("#player-station-genre")).to_have_text("Hardstyle")
-                expect(page.locator("#player-state")).to_have_text("Ready to play")
+                expect(page.locator("#player-state")).to_have_text("Playing on this device")
                 report=page.locator("#radio-player .station-report")
                 expect(report).to_have_attribute("data-report-station","Real Hardstyle Radio")
                 report.click()
                 feedback=page.locator(".report-dialog");expect(feedback).to_be_visible()
                 expect(feedback.locator(".report-station")).to_have_text("Real Hardstyle Radio")
                 feedback.get_by_role("button",name="Close report").click()
-                assert page.evaluate("window.playCount")==0
-                page.locator("#player-button").click()
-                expect(page.locator("#player-state")).to_have_text("Playing on this device")
+                assert page.evaluate("window.playCount")==1
+                expect(page.locator("#player-button")).to_have_attribute("aria-label","Pause radio")
                 pauses=page.evaluate("window.pauseCount")
                 trigger.click()
                 expect(dlg.get_by_role("button",name="Real Hardstyle Radio",exact=False)).to_have_attribute("aria-pressed","true")
@@ -76,9 +76,16 @@ try:
                 trigger.click();page.keyboard.press("Escape");expect(dlg).not_to_be_visible();expect(trigger).to_be_focused()
                 assert page.evaluate("window.pauseCount")==pauses
                 trigger.click();dlg.get_by_role("button",name="Hardcore Radio",exact=False).click()
-                expect(page.locator("#player-state")).to_have_text("Ready to play")
-                assert page.evaluate("window.playCount")==1
+                expect(page.locator("#player-state")).to_have_text("Playing on this device")
+                assert page.evaluate("window.playCount")==2
                 expect(report).to_have_attribute("data-report-station","Hardcore Radio")
+                page.locator("#player-button").click()
+                expect(page.locator("#player-state")).to_have_text("Paused")
+                trigger.click();dlg.get_by_role("button",name="Hardcore Radio",exact=False).click()
+                expect(page.locator("#player-state")).to_have_text("Playing on this device")
+                assert page.evaluate("window.playCount")==3
+                page.locator("#player-button").click()
+                expect(page.locator("#player-state")).to_have_text("Paused")
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not unexpected,unexpected
                 assert not errors,errors

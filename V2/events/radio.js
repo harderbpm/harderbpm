@@ -1,4 +1,4 @@
-/* Calendar radio UI. No external stream is fetched at page load or when choosing. */
+/* Calendar radio UI. Streams start only after an explicit user interaction. */
 (() => {
   const scriptURL = document.currentScript.src;
   // Until the next calendar regeneration, older static detail pages still link to
@@ -59,9 +59,8 @@
     clearTimeout(old.timer); old.controller.abort();
     old.audio.pause(); old.audio.removeAttribute('src'); old.audio.load();
   };
-  const choose = station => {
-    if (station === selected) return; // Closing or reselecting must not interrupt playback.
-    dispose();
+  const isActive = () => ['playing', 'connecting', 'buffering'].includes(state);
+  const setSelection = station => {
     selected = station;
     select.value = station ? String(stations.indexOf(station)) : '';
     report.disabled = !station;
@@ -71,11 +70,8 @@
     genre.textContent = station?.genre || 'HarderBPM Radio';
     picker?.setSelected(station);
     button.disabled = !station;
-    update('idle', button.disabled ? 'Choose a station' : 'Ready to play');
   };
-  select.addEventListener('change', () => choose(select.value === '' ? null : stations[Number(select.value)] || null));
-  button.addEventListener('click', () => {
-    if (['playing', 'connecting', 'buffering'].includes(state)) { dispose(); update('paused', 'Paused'); return; }
+  const start = () => {
     if (!selected) return;
     dispose();
     const old = byId('audio-player'), audio = old.cloneNode(false);
@@ -98,6 +94,23 @@
     attempt.timer = setTimeout(fail, 15000);
     try { audio.src = selected.stream; Promise.resolve(audio.play()).catch(fail); }
     catch (_) { fail(); }
+  };
+  const choose = station => {
+    // The user's tile or fallback select gesture is enough to start playback.
+    if (station === selected && isActive()) return;
+    if (!station) {
+      dispose();
+      setSelection(null);
+      update('idle', 'Choose a station');
+      return;
+    }
+    setSelection(station);
+    start();
+  };
+  select.addEventListener('change', () => choose(select.value === '' ? null : stations[Number(select.value)] || null));
+  button.addEventListener('click', () => {
+    if (isActive()) { dispose(); update('paused', 'Paused'); return; }
+    start();
   });
   volume.addEventListener('input', () => { if (active) active.audio.volume = Number(volume.value); });
   fetch(select.dataset.stations, {cache:'no-store'}).then(r => {

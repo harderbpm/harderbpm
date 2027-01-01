@@ -1,4 +1,4 @@
-/* Shared, V2-only station chooser. Choosing a tile never starts an audio stream. */
+/* Shared, V2-only station chooser. Tile clicks request playback directly. */
 (() => {
   function element(tag, className, value) {
     const node = document.createElement(tag);
@@ -34,7 +34,7 @@
     const heading = element('div', 'station-picker-heading');
     const title = element('h2', '', 'Choose a station');
     title.id = 'station-picker-title';
-    const subtitle = element('p', '', 'Select a tile, then press Play.');
+    const subtitle = element('p', '', 'Select a station to listen live.');
     subtitle.id = 'station-picker-description';
     heading.append(title, subtitle);
     const close = element('button', 'station-picker-close', '×');
@@ -111,8 +111,9 @@
         tile.append(icon, element('strong', 'station-picker-name', station.name), element('span', 'station-picker-genre', station.genre || 'Radio'), check);
         updateTileMonitor(tile, station);
         tile.addEventListener('click', () => {
-          // Existing selection is a no-op, including when its audio is playing.
-          if (!same(station, current)) onChoose(station);
+          // Synchronous dispatch preserves the user gesture for audio playback.
+          // The player handles already-playing stations, pause, and retries.
+          onChoose(station);
           current = station;
           assignSelection();
           dialog.close();

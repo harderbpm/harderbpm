@@ -13,12 +13,16 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 
 async function setup(relative) {
   const {window, document} = parseHTML(source(relative));
-  const stats = {play:0, pause:0, calls:[]};
+  const stats = {play:0, pause:0, calls:[], failNext:false};
   const audioProto = Object.getPrototypeOf(document.getElementById('audio-player'));
   audioProto.load = function() {};
   audioProto.pause = function() { stats.pause++; };
   audioProto.play = function() {
     stats.play++;
+    if (stats.failNext) {
+      stats.failNext = false;
+      return Promise.reject(Error("synthetic playback failure"));
+    }
     this.dispatchEvent(new window.Event('playing'));
     return Promise.resolve();
   };
@@ -76,15 +80,13 @@ async function test(relative){
   assert.deepEqual(tiles().map(t=>t.querySelector('.station-picker-name').textContent),stationData.filter(s=>s.genre==='Hardstyle').map(s=>s.name));
   tile('Real Hardstyle Radio').click();
   assert.equal(picker.open,false);
-  assert.equal(stats.play,0);
+  assert.equal(stats.play,1);
   assert.equal(by('player-station-name').textContent,'Real Hardstyle Radio');
   assert.equal(by('player-station-genre').textContent,'Hardstyle');
-  assert.equal(state(),'Ready to play');
+  assert.equal(state(),'Playing on this device');
   assert.equal(report().dataset.reportStation,'Real Hardstyle Radio');
   assert.ok(!report().disabled);
-  player.click();
-  assert.equal(stats.play,1);
-  assert.equal(state(),'Playing on this device');
+  assert.equal(player.getAttribute('aria-label'),'Pause radio');
   const active = by('audio-player');
   const pauses = stats.pause;
   trigger.click();
@@ -101,17 +103,35 @@ async function test(relative){
   assert.equal(state(),'Playing on this device');
   trigger.click();
   tile('Hardcore Radio').click();
-  assert.equal(stats.play,1);
+  assert.equal(stats.play,2);
   assert.ok(stats.pause>pauses);
-  assert.equal(state(),'Ready to play');
+  assert.equal(state(),'Playing on this device');
   assert.equal(report().dataset.reportStation,'Hardcore Radio');
   assert.equal(by('player-station-name').textContent,'Hardcore Radio');
   player.click();
-  assert.equal(stats.play,2);
+  assert.equal(state(),'Paused');
+  assert.equal(player.getAttribute('aria-label'),'Play radio');
+  trigger.click();
+  tile('Hardcore Radio').click();
+  assert.equal(stats.play,3);
+  assert.equal(state(),'Playing on this device');
+  // Verify a rejected play leaves an actionable error and selecting the same
+  // station retries without requiring an extra Play click.
+  stats.failNext=true;
+  trigger.click();
+  tile('Real Hardstyle Radio').click();
+  await settle();
+  assert.equal(stats.play,4);
+  assert.match(state(),/Could not (?:start|play) stream/);
+  assert.equal(report().dataset.reportStation,'Real Hardstyle Radio');
+  trigger.click();
+  tile('Real Hardstyle Radio').click();
+  assert.equal(stats.play,5);
+  assert.equal(state(),'Playing on this device');
   player.click();
   assert.equal(state(),'Paused');
   assert.ok(stats.calls.every(url=>url.endsWith('stations.json')||url.includes('harderbpm-stream-status')));
-  console.log('PASS:',relative,'all stations, filter, explicit playback only, preserve same-station playback, switch, close, selected report target, no streams fetched.');
+  console.log('PASS:',relative,'all stations, filter, click to play, preserve active station, switch, restart paused/failed station, close, report target, no streams fetched.');
 }
 
 (async () => {

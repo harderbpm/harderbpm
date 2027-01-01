@@ -7,6 +7,12 @@ import shutil
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[2]
+MOCK = """
+Object.defineProperty(HTMLMediaElement.prototype,'src',{configurable:true,get(){return this.dataset.mockSrc||'';},set(value){this.dataset.mockSrc=value;}});
+HTMLMediaElement.prototype.load=function(){};
+HTMLMediaElement.prototype.pause=function(){};
+HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new Event('playing'));return Promise.resolve();};
+"""
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT)))
@@ -25,6 +31,7 @@ try:
                 elif r.request.url.startswith(url):r.continue_()
                 else:r.abort()
             page.route("**/*",route)
+            page.add_init_script(MOCK)
             page.on("pageerror",lambda e: errors.append(str(e)))
             page.goto(url+path)
             if path=="V2/":

@@ -29,7 +29,9 @@ The monitor reports its own observations; an absent or failed response remains u
 
 The player (including calendar overview and detail pages) and homepage station
 cards expose **Report a problem**. The modal supports multiple known issues.
-Selecting or reporting does not initiate a stream. Only a confirmed server
+Selecting a station tile starts its stream immediately; opening the picker,
+changing its filters, or reporting does not start a stream. Reselecting a
+currently playing station keeps it running. Only a confirmed server
 response shows a receipt. No personal details, free text, IP addresses, or
 cookies are stored by the report application. Hosting request logs are separate.
 

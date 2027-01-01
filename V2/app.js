@@ -129,10 +129,10 @@ function setSelectedStation(station) {
 }
 
 function chooseStation(station) {
-  if (station === selected) return;
-  disposeAudio();
-  setSelectedStation(station);
-  updatePlayer("idle", "Ready to play");
+  // A tile click is the user's explicit playback gesture. Keep an active
+  // selection running; selecting a paused or failed station starts it again.
+  if (station === selected && isActive()) return;
+  startStation(station);
 }
 
 function startStation(station) {
@@ -167,7 +167,7 @@ function startStation(station) {
   on("ended", () => { disposeAudio(); updatePlayer("paused", "Stream ended"); });
   updatePlayer("connecting", "Connecting…");
   attempt.timer = setTimeout(fail, 15000);
-  // Only initiate a stream when the visitor explicitly presses Play.
+  // Only initiate a stream in response to an explicit tile or Play click.
   try {
     element.src = station.stream;
     Promise.resolve(element.play()).catch(fail);
