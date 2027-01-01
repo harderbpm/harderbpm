@@ -290,8 +290,23 @@
       }
       const actions = textElement('div','station-actions');actions.append(button,problem);
       card.append(artwork,textElement('h3','',station.name),
-        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),warning,actions);
-      list.append(card);
+        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),warning);
+      // A scheduled or mixed-format station is not a promise of 24/7 genre-specific playback.
+      const genreNote=filter&&station.genreNotes?.[filter];
+      if (typeof genreNote==='string' && genreNote) {
+        const note=textElement('p','station-genre-note',genreNote);
+        const source=station.genreSources?.[filter];
+        try {
+          const u=new URL(source);
+          if(u.protocol==='https:') {
+            const link=textElement('a','','Station schedule ↗');
+            link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';
+            note.append(' ',link);
+          }
+        } catch {}
+        card.append(note);
+      }
+      card.append(actions);list.append(card);
     }
     showStationPage(list,toggle);
     refreshButtons();

@@ -13,7 +13,25 @@
     "stream": "https://stream.realhardstyle.nl/",
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
-    "bumpyArt": 14
+    "bumpyArt": 14,
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Euphoric Hardstyle",
+      "Hardstyle Classics"
+    ],
+    "description": "A mixed hardstyle station with euphoric, raw and classic shows.",
+    "sourceUrl": "https://www.realhardstyle.com/about",
+    "genreNotes": {
+      "Hardstyle Classics": "Classic and early hardstyle shows; check the current schedule.",
+      "Euphoric Hardstyle": "Mixed hardstyle station with euphoric shows.",
+      "Rawstyle": "Mixed hardstyle station with raw hardstyle shows."
+    },
+    "genreSources": {
+      "Hardstyle Classics": "https://www.realhardstyle.com/radio/schedule",
+      "Euphoric Hardstyle": "https://www.realhardstyle.com/about",
+      "Rawstyle": "https://www.realhardstyle.com/about"
+    }
   },
   {
     "name": "Hardstyle FM",
@@ -157,7 +175,10 @@
       "Rawstyle",
       "Euphoric Hardstyle",
       "Hardcore",
-      "Hard Techno"
+      "Hard Techno",
+      "Hardstyle Classics",
+      "Millennium Hardcore",
+      "Uptempo"
     ],
     "description": "Hardstyle, euphoric and raw styles, early hardstyle, hardcore and hard techno.",
     "stream": "https://listen.hardbase.fm/tunein-mp3",
@@ -165,7 +186,17 @@
     "lastVerified": "2027-01-01",
     "linkVerification": "https-audio-head",
     "countryName": "Germany",
-    "bumpyArt": 13
+    "bumpyArt": 13,
+    "genreNotes": {
+      "Hardstyle Classics": "Mixed station with early hardstyle programming.",
+      "Millennium Hardcore": "Hardcore Adaption shows include millennium-era hardcore; check the schedule.",
+      "Uptempo": "Hardcore Adaption mixes include uptempo; check the schedule."
+    },
+    "genreSources": {
+      "Hardstyle Classics": "https://www.hardbase.fm/streamlinks",
+      "Millennium Hardcore": "https://www.hardbase.fm/user/beschreibung?user=191077",
+      "Uptempo": "https://www.hardbase.fm/user/beschreibung?user=191077"
+    }
   },
   {
     "name": "Blutonium Radio",

@@ -45,3 +45,17 @@
 .release-more .release-grid{margin-top:16px}
 .release-grid{grid-auto-rows:1fr}
 @media(max-width:480px){.release-card{display:flex;flex-direction:column;gap:9px;padding:12px}.release-mark{width:42px;flex:0 0 42px}.release-content{flex:1}.release-actions a{font-size:.72rem}}
+
+/* In-page genre switcher: available on every genre detail, no JS required. */
+.genre-switcher{margin:0 0 24px;min-width:0;}
+.genre-switcher summary{display:flex;align-items:center;gap:12px;width:max-content;max-width:100%;
+  list-style:none;cursor:pointer;padding:11px 16px;font-weight:900;color:var(--yellow);
+  border:1px solid var(--yellow);border-radius:5px;background:#171717;}
+.genre-switcher summary::-webkit-details-marker{display:none;}
+.genre-switcher[open] summary span{transform:rotate(180deg);}
+.genre-switcher .genre-chips{margin:12px 0 0;}
+.genre-switcher .genre-chips a[aria-current="page"]{border-color:var(--yellow);color:var(--yellow);}
+.genre-radio-guide{margin:16px 0 0;padding:16px 20px;border:1px solid #444;border-left:3px solid var(--yellow);background:#121212;}
+.genre-radio-guide strong{color:var(--yellow);}
+.genre-radio-guide p{margin:6px 0 9px;color:#ccc;font-size:.88rem;}
+.genre-radio-guide a{color:var(--yellow);text-decoration:underline;font-weight:700;font-size:.85rem;}

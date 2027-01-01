@@ -280,6 +280,33 @@ async function startPlaying(t) {
     if(route.startsWith('/V2/?')) assert.equal(radioVisible(publicPage),6);
   }
   console.log('PASS: six approved preview placements, desktop/mobile counts, expand, filter, direct and partial navigation, unchanged audio, production disabled and no ad requests.');
+  const allGenres=await setup('/V2/',new Map(),PREVIEW);
+  const genreKeep=await startPlaying(allGenres);
+  const homeLinks=[...allGenres.document.querySelectorAll('a.genre-card')].map(e=>({path:e.getAttribute('href'),label:e.querySelector('h3').textContent}));
+  assert.equal(homeLinks.length,17);
+  for(const link of homeLinks){
+    allGenres.link('a.genre-card[href$="'+link.path.slice(1)+'"]');await allGenres.wait();genreKeep();
+    const main=allGenres.document.querySelector('.genre-detail');
+    assert.ok(main,link.path);
+    const genre=main.dataset.currentGenre;
+    assert.equal(genre.toUpperCase(),link.label);
+    assert.deepEqual([...allGenres.document.querySelectorAll('.station-card h3')].map(e=>e.textContent).sort(),matchingStations(genre).sort());
+    assert.equal(allGenres.document.querySelectorAll('.genre-switcher .genre-chips a').length,17);
+    assert.equal(allGenres.document.querySelector('.genre-switcher a[aria-current="page"]').textContent,genre);
+    const evCards=[...allGenres.document.querySelectorAll('.genre-event-grid .calendar-card')];
+    assert.ok(evCards.every(e=>JSON.parse(e.dataset.genres).includes(genre)));
+    const relCards=[...allGenres.document.querySelectorAll('.release-card')];
+    assert.ok(relCards.length>=1&&relCards.every(e=>JSON.parse(e.dataset.releaseGenres).includes(genre)));
+    if(genre==='Hard Techno')assert.equal(evCards.length,3);
+    if(genre==='Crossbreed')assert.ok(allGenres.document.querySelector('.genre-radio-guide a'));
+    if(genre==='Hardstyle Classics'||genre==='Millennium Hardcore'){
+      assert.ok(allGenres.document.querySelectorAll('.station-card').length>=1);
+      assert.ok(allGenres.document.querySelector('.station-genre-note a'));
+    }
+    allGenres.history.back();await allGenres.wait();genreKeep();assert.ok(allGenres.document.querySelector('#page-content'));
+  }
+  console.log('PASS: every homepage genre link, genre switcher, matching catalogue per genre, source-backed gap repairs, persistent audio.');
+
 
 })().catch(err=>{console.error(err);process.exitCode=1;});
 function locHref(t){return t.loc.href;}

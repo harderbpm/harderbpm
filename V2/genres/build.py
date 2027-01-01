@@ -164,12 +164,18 @@ def detail_page(genre,events,stations,releases,countries,today):
     related=[g for g in calendar.GENRES if g != genre]
     genre_nav="".join(f'<a href="../{slug(g)}/">{E(g)}</a>' for g in related)
     desc=f"{INTRO[genre]} Find {genre} radio, confirmed upcoming events and recent releases."
+    switch_links="".join(f'<a href="../{slug(g)}/"'+(' aria-current="page"' if g==genre else '')+f'>{E(g)}</a>' for g in calendar.GENRES)
+    switcher=f'<details class="genre-switcher"><summary>Switch genre <span aria-hidden="true">⌄</span></summary><nav class="genre-chips" aria-label="Switch genre">{switch_links}</nav></details>'
+    radio_guide=""
+    if genre=="Crossbreed" and not matched:
+        radio_guide='<aside class="genre-radio-guide"><strong>Scheduled radio</strong><p>Kaaosradio lists crossbreed among its Saturday hardcore and breakcore programming. The station plays different genres on other days; this is not a dedicated 24/7 crossbreed stream.</p><a href="https://www.kaaosradio.fi/mainpage_ng.php" target="_blank" rel="noopener noreferrer">Official programme schedule ↗</a></aside>'
     body=f'''<main class="genre-page genre-detail" data-current-genre="{E(genre)}">{hero(root,genre,desc,True)}
 <div class="genre-shell">
+{switcher}
 <section class="genre-section" aria-labelledby="radio-heading">
 <div class="section-heading"><div><p class="eyebrow">Listen live</p><h2 id="radio-heading">{E(genre)} radio stations</h2></div><a class="section-link" href="{root}V2/#live-radio">All stations →</a></div>
 <p class="genre-copy">Stations are matched by the genre named in our radio catalogue. The shared player continues when you explore another page.</p>
-<div class="station-grid" id="station-list" data-station-genre="{E(genre)}">{station_fallback}</div></section>
+<div class="station-grid" id="station-list" data-station-genre="{E(genre)}">{station_fallback}</div>{radio_guide}</section>
 <section class="genre-section" aria-labelledby="events-heading">
 <div class="section-heading"><div><p class="eyebrow">Worldwide calendar</p><h2 id="events-heading">Upcoming {E(genre)} events</h2></div>{calendar_link}</div>
 <p class="genre-copy">Confirmed events tagged {E(genre)}. Showing {min(len(upcoming),LIMIT_EVENTS)} of {len(upcoming)} upcoming events. Verify dates and tickets with the organiser.</p>

@@ -42,6 +42,11 @@ class TestGenres(unittest.TestCase):
             self.assertEqual(artwork,[f"../../../V2/station-art/bumpy-{build.bumpy_art_number(s):02d}.webp" for s in stations if build.matches_station(s,genre)])
             self.assertIn(('meta',{'name':'robots','content':'noindex, nofollow'}),page.tags)
             self.assertIn(('link',{'rel':'canonical','href':build.CANONICAL+build.slug(genre)+'/'}),page.tags)
+            switch=[a for t,a in page.tags if t=='nav' and a.get('aria-label')=='Switch genre']
+            self.assertEqual(len(switch),1)
+            for other in build.calendar.GENRES:
+                self.assertTrue(any(t=='a' and a.get('href')=='../'+build.slug(other)+'/' for t,a in page.tags),other)
+            self.assertEqual(p.read_text(),files[build.slug(genre)+'/index.html'],f'{genre} generated file stale')
             for tag,a in page.tags:
                 h=a.get('href') or a.get('src')
                 if not h:continue
@@ -49,6 +54,13 @@ class TestGenres(unittest.TestCase):
                 if u.scheme or not u.path:continue
                 dest=(p.parent/u.path).resolve()
                 self.assertTrue(dest.exists(),f'{genre}: {h}')
+    def test_home_routes(self):
+        home=Page((build.ROOT/'V2'/'index.html').read_text())
+        links=[a['href'] for t,a in home.tags if t=='a' and 'genre-card' in a.get('class','').split()]
+        expected=['./genres/'+build.slug(g)+'/' for g in build.calendar.GENRES]
+        self.assertCountEqual(links,expected)
+        for link in links:
+            self.assertTrue((build.ROOT/'V2'/link/'index.html').is_file(),link)
     def test_release_validation(self):
         with self.assertRaises(ValueError):build.release_validate([{'title':'invalid'}])
         self.assertEqual(build.release_validate([]),[])

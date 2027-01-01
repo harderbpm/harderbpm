@@ -1041,3 +1041,14 @@ body:has(.radio-player) {padding-bottom:var(--picker-bar-height,var(--player-hei
   .ad-slot-banner .ad-slot-placeholder{min-height:100px;}
   #page-content > .ad-slot-banner{width:calc(100% - 32px);}
 }
+
+/* Home: every genre is one click away without expanding the initial five-card row. */
+.home-genres-more {margin-top:8px;}
+.home-genres-more summary {list-style:none;}
+.home-genres-more summary::-webkit-details-marker {display:none;}
+.home-genres-more .more-close,.home-genres-more[open] .more-open{display:none;}
+.home-genres-more[open] .more-close{display:inline;}
+.home-genres-more .genre-grid{margin-top:16px;}
+.more-genre-card .genre-symbol{font-size:clamp(23px,3vw,34px);font-weight:900;}
+.station-genre-note{margin-top:8px;color:#c5c5c5;font-size:.76rem;line-height:1.4;}
+.station-genre-note a{color:var(--yellow);text-decoration:underline;}
