@@ -1,3 +1,94 @@
+/* HarderBPM advertising inventory: six approved placements, preview only.
+   This module never loads a provider, tracks visitors, or renders advertisements on production. */
+(() => {
+  if (globalThis.HarderBPMAdSlots) return;
+  const previewHosts = new Set(['homepage-v2.harderbpm.pages.dev','localhost','127.0.0.1']);
+  const isPreview = () => {
+    try {const host = new URL(location.href).hostname; return previewHosts.has(host);}
+    catch {return false;}
+  };
+  // Central inventory. Future provider activation requires a separate integration/release.
+  // "reserved" is the optional secondary home premium placement; it is not an active ad.
+  const slots = Object.freeze({
+    'home-radio': {format:'rectangle',preview:true},
+    'home-premium': {format:'banner',preview:true,reserved:true},
+    'events-calendar': {format:'banner',preview:true},
+    'genres-directory': {format:'banner',preview:true},
+    'genre-detail': {format:'banner',preview:true},
+    'event-detail': {format:'banner',preview:true}
+  });
+  const available = id => isPreview() && slots[id]?.preview === true;
+  const mobile = () => typeof globalThis.matchMedia === 'function'
+    ? globalThis.matchMedia('(max-width: 700px)').matches
+    : (Number(globalThis.innerWidth) || 1280) <= 700;
+  const make = id => {
+    const cfg = slots[id];
+    const slot = document.createElement('aside');
+    slot.className = 'ad-slot ad-slot-'+cfg.format+(cfg.reserved?' ad-slot-reserved':'');
+    slot.dataset.adSlot = id;
+    slot.dataset.adMode = 'preview';
+    slot.setAttribute('aria-label','Advertisements (layout preview)');
+    const label = document.createElement('p');
+    label.className = 'ad-slot-label'; label.textContent = 'Advertisements';
+    const body = document.createElement('div'); body.className = 'ad-slot-placeholder';
+    const title = document.createElement('strong');
+    title.textContent = cfg.reserved ? 'Premium banner' : cfg.format==='rectangle' ? 'Responsive display ad' : 'Responsive banner';
+    const note = document.createElement('span');
+    note.textContent = cfg.reserved ? 'Optional direct sponsorship • reserved' : cfg.format==='rectangle' ? '300 × 250 example size' : 'AdSense or direct sponsorship';
+    const preview = document.createElement('small'); preview.textContent = 'Layout preview • no active advert';
+    body.append(title,note,preview); slot.append(label,body);
+    return slot;
+  };
+  const existing = (root,id) => root?.querySelector('[data-ad-slot="'+id+'"]') || null;
+  function place(anchor,id,side='after',root=anchor?.parentElement) {
+    if (!root || !available(id) || !anchor) return null;
+    const slot=existing(root,id)||make(id);
+    if (side==='after') {if(anchor.nextElementSibling!==slot)anchor.after(slot);}
+    else if (anchor.previousElementSibling!==slot)anchor.before(slot);
+    return slot;
+  }
+  function radioLimit(list,cards,filtered=false) {
+    const id='home-radio';
+    if (!available(id) || filtered || !list.closest('main#page-content #live-radio') || cards.length<6) {
+      existing(list,id)?.remove(); return 6;
+    }
+    const limit=mobile()?4:5;
+    place(cards[limit-1],id,'after',list);
+    return limit;
+  }
+  function mountCalendar() {
+    const groups = document.querySelector('#upcoming-groups');
+    if (!groups) return;
+    const id='events-calendar', cards=[...groups.querySelectorAll('.calendar-card[data-event-id]')];
+    if (!available(id)||cards.length<=6) {existing(groups,id)?.remove();return;}
+    // Count only upcoming event cards: spotlight, archive, and advertisements are excluded.
+    // Reinsert the inert preview after calendar filtering/regrouping. No ad requests ever occur.
+    place(cards[5],id,'after',groups);
+  }
+  function mountPage() {
+    const main=document.querySelector('main');
+    if (!main || !isPreview()) return;
+    if (main.matches('#page-content') && main.querySelector('#genres')) {
+      place(main.querySelector('#upcoming-events'),'home-premium','before',main);
+    }
+    if (main.matches('.genre-index')) {
+      const directory=main.querySelector('.genre-directory');
+      const cards=directory?[...directory.querySelectorAll('.genre-directory-card')]:[];
+      if (cards.length>6) place(cards[5],'genres-directory','after',directory);
+    }
+    if (main.matches('.genre-detail')) {
+      const release=main.querySelector('section[aria-labelledby="releases-heading"]');
+      const editorialCount=main.querySelectorAll('.station-card, .calendar-card, .release-card').length;
+      // Do not display ads on nearly empty genre pages.
+      if (editorialCount>=3) place(release,'genre-detail','before',main);
+    }
+    if (main.matches('.event-detail') && main.querySelector('.detail-main')) {
+      place(main.querySelector('.related'),'event-detail','before',main);
+    }
+    mountCalendar();
+  }
+  globalThis.HarderBPMAdSlots={isPreview,mobile,radioLimit,mountPage,mountCalendar};
+})();
 /* V2 shared radio shell. The player and audio node stay mounted across internal navigation. */
 (() => {
   if (globalThis.HarderBPMRadio) return;
@@ -97,6 +188,7 @@
     if (oldLink && typeof location !== 'undefined') oldLink.href = new URL('/V2/privacy.html', location.href).href;
     player.classList.toggle('calendar-player', !!document.querySelector('.calendar-footer'));
     if (ready || stationsFailed) renderStations();
+    globalThis.HarderBPMAdSlots.mountPage();
     refreshButtons();
   }
   const stationStatus = station => reportedIssues.has(station.name);
@@ -146,9 +238,10 @@
   }
   function showStationPage(list, toggle) {
     const cards = [...list.querySelectorAll('.station-card')];
-    cards.forEach((card,index)=>{card.hidden = !expandedStations && index>=PAGE_SIZE;});
-    toggle.hidden = cards.length<=PAGE_SIZE;
-    toggle.textContent = expandedStations ? 'Show less' : 'Show more ('+Math.max(0,cards.length-PAGE_SIZE)+')';
+    const pageSize = globalThis.HarderBPMAdSlots.radioLimit(list,cards,!!filter) || PAGE_SIZE;
+    cards.forEach((card,index)=>{card.hidden = !expandedStations && index>=pageSize;});
+    toggle.hidden = cards.length<=pageSize;
+    toggle.textContent = expandedStations ? 'Show less' : 'Show more ('+Math.max(0,cards.length-pageSize)+')';
     toggle.setAttribute('aria-expanded',String(expandedStations));
   }
   function bumpyArtNumber(station) {
@@ -470,5 +563,15 @@
     });
     mountFeatures();
   }
+  // Only react when crossing the mobile breakpoint; keep the same audio and selection.
+  let wasMobile=globalThis.HarderBPMAdSlots.mobile();
+  globalThis.addEventListener?.('resize',()=>{
+    const nowMobile=globalThis.HarderBPMAdSlots.mobile();
+    if (wasMobile===nowMobile) return;
+    wasMobile=nowMobile;
+    const list=byId('station-list'), toggle=list?.nextElementSibling;
+    if (globalThis.HarderBPMAdSlots.isPreview() && list && toggle?.classList.contains('station-more'))
+      showStationPage(list,toggle);
+  });
   mountPage();enableNavigation();void init();
 })();

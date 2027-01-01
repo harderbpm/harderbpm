@@ -73,6 +73,7 @@
         const grid=document.createElement('div');grid.className='calendar-grid';grid.append(...items);wrap.append(grid);body.append(wrap)
       }
     }
+    globalThis.HarderBPMAdSlots?.mountCalendar();
     byId('results-count').textContent=filtered.length+' '+(filtered.length===1?'event':'events')+' found';
     byId('empty-results').hidden=filtered.length>0;
     const activeCount=selects.filter(k=>k==='year'?v[k]!==defaultYear:k==='sort'?v[k]!=='date':!!v[k]).length+(query?1:0);

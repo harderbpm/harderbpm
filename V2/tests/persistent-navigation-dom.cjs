@@ -17,7 +17,8 @@ function fileFor(u) {
   if(name==='V2/privacy')name+=' .html'.replace(' ','');
   return name;
 }
-async function setup(route, storage=new Map()) {
+async function setup(route, storage=new Map(), base=origin, viewport=1280) {
+  const origin=base;
   let locationURL=new URL(route,origin), idx=0, stack=[{url:locationURL.href,state:null}], currentScript=null;
   const {document,window}=parseHTML(src(fileFor(locationURL)));
   const stats={play:0,pause:0,requests:[],scripts:[],intervals:new Set(),nextInterval:0};
@@ -46,7 +47,7 @@ async function setup(route, storage=new Map()) {
     back(){if(idx>0){idx--;setLocation(stack[idx].url);emit('popstate',{state:stack[idx].state});}},
     forward(){if(idx+1<stack.length){idx++;setLocation(stack[idx].url);emit('popstate',{state:stack[idx].state});}}
   };
-  const globals={document,location:loc,history,DOMParser,URL,URLSearchParams,Event:window.Event,AbortSignal,AbortController,MutationObserver:window.MutationObserver,
+  const globals={document,location:loc,history,innerWidth:viewport,DOMParser,URL,URLSearchParams,Event:window.Event,AbortSignal,AbortController,MutationObserver:window.MutationObserver,
     queueMicrotask,setTimeout,clearTimeout,console,addEventListener,requestAnimationFrame:fn=>fn(),scrollTo(){},scrollX:0,scrollY:0,
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     setInterval(fn){const id=++stats.nextInterval;stats.intervals.add(id);return id;},clearInterval(id){stats.intervals.delete(id);},
@@ -89,7 +90,7 @@ async function setup(route, storage=new Map()) {
     script('V2/events/radio.js');
   } else {script('V2/station-picker.js');script('V2/app.js');}
   await wait();
-  return {document,window,history,ctx,stats,loc,link(selector){const a=document.querySelector(selector);assert.ok(a,selector);const e=new window.Event('click',{bubbles:true,cancelable:true});a.dispatchEvent(e);return e;},async wait(){await wait();}};
+  return {document,window,history,ctx,stats,loc,resize(width){ctx.innerWidth=width;emit('resize',{});},link(selector){const a=document.querySelector(selector);assert.ok(a,selector);const e=new window.Event('click',{bubbles:true,cancelable:true});a.dispatchEvent(e);return e;},async wait(){await wait();}};
 }
 async function startPlaying(t) {
   assert.equal(t.stats.play,0);
@@ -212,5 +213,73 @@ async function startPlaying(t) {
   const disable=returning.document.getElementById('remember-station');disable.checked=false;disable.dispatchEvent(new returning.window.Event('change',{bubbles:true}));assert.equal(stored.size,0);
   console.log('PASS: device preference end-to-end through actual controller, no autoplay after a fresh page visit.');
   console.log('PASS: persistent audio/selection across home, filtered events, detail, history back/forward, privacy; direct event and privacy entry, same-route navigation, no external audio.');
+  // Preview-only advertising: exact host, six positions, zero provider/network actions.
+  const PREVIEW='https://homepage-v2.harderbpm.pages.dev', PROD='https://harderbpm.com';
+  const slots=(t)=>[...t.document.querySelectorAll('main [data-ad-slot]')];
+  const ids=(t)=>slots(t).map(el=>el.dataset.adSlot);
+  const radioVisible=(t)=>[...t.document.querySelectorAll('#station-list .station-card')].filter(el=>!el.hidden).length;
+  const assertsNoInteractiveAd=(t)=>{
+    assert.ok(slots(t).every(el=>el.dataset.adMode==='preview'&&!el.querySelector('a,button,iframe,script,img')));
+    assert.equal(t.document.querySelectorAll('#radio-player [data-ad-slot], footer [data-ad-slot]').length,0);
+    assert.ok(t.stats.requests.every(u=>new URL(u).origin===new URL(t.loc.href).origin));
+  };
+  const ap=await setup('/V2/',new Map(),PREVIEW);
+  assert.deepEqual(ids(ap),['home-radio','home-premium']);
+  assert.equal(radioVisible(ap),5);
+  assert.equal(ap.document.querySelector('.station-more').textContent,'Show more ('+(stations.length-5)+')');
+  assert.equal(ap.document.querySelector('#station-list').children[5].dataset.adSlot,'home-radio');
+  assert.equal(ap.document.querySelector('[data-ad-slot="home-premium"]').nextElementSibling.id,'upcoming-events');
+  assert.equal(ap.document.querySelectorAll('.station-card').length,stations.length);
+  assert.equal(ap.document.querySelectorAll('.station-highlight').length,2);
+  assertsNoInteractiveAd(ap);
+  ap.document.querySelector('.station-more').click();
+  assert.equal(radioVisible(ap),stations.length);assert.equal(ids(ap).filter(x=>x==='home-radio').length,1);
+  ap.document.querySelector('.station-more').click();assert.equal(radioVisible(ap),5);
+  const apPlaying=await startPlaying(ap);
+  ap.resize(390);apPlaying();assert.equal(radioVisible(ap),4);
+  assert.equal(ap.document.querySelector('#station-list').children[4].dataset.adSlot,'home-radio');
+  assert.equal(ap.document.querySelector('.station-more').textContent,'Show more ('+(stations.length-4)+')');
+  ap.resize(1280);apPlaying();assert.equal(radioVisible(ap),5);
+  ap.link('.main-navigation a[href="./events/"]');await ap.wait();apPlaying();
+  assert.deepEqual(ids(ap),['events-calendar']);
+  const calOrder=()=>[...ap.document.querySelectorAll('#upcoming-groups .calendar-card, #upcoming-groups [data-ad-slot]')];
+  assert.equal(calOrder()[6].dataset.adSlot,'events-calendar');
+  assert.equal(ap.document.querySelectorAll('.calendar-card').length,146);
+  assert.equal(ap.document.querySelectorAll('#featured-section [data-ad-slot],#past-section [data-ad-slot]').length,0);
+  const adSearch=ap.document.querySelector('#filter-search');
+  adSearch.value='BLAK Festival Malaysia 2027';adSearch.dispatchEvent(new ap.window.Event('input',{bubbles:true}));await ap.wait();
+  assert.equal(ids(ap).length,0);assert.equal(ap.document.querySelector('#results-count').textContent,'1 event found');
+  adSearch.value='';adSearch.dispatchEvent(new ap.window.Event('input',{bubbles:true}));await ap.wait();
+  assert.deepEqual(ids(ap),['events-calendar']);assert.equal(calOrder()[6].dataset.adSlot,'events-calendar');
+  ap.link('#featured-groups .card-actions a');await ap.wait();apPlaying();
+  assert.deepEqual(ids(ap),['event-detail']);
+  assert.ok(ap.document.querySelector('[data-ad-slot="event-detail"]').previousElementSibling.classList.contains('detail-main'));
+  assert.ok(ap.document.querySelector('[data-ad-slot="event-detail"]').nextElementSibling.classList.contains('related'));
+  ap.link('.main-navigation a[href$="/genres/"]');await ap.wait();apPlaying();
+  assert.deepEqual(ids(ap),['genres-directory']);
+  assert.equal(ap.document.querySelector('.genre-directory').children[6].dataset.adSlot,'genres-directory');
+  assert.equal(ap.document.querySelectorAll('.genre-directory-card').length,17);
+  ap.link('.genre-directory-card[href$="/hardcore/"]');await ap.wait();apPlaying();
+  assert.deepEqual(ids(ap),['genre-detail']);
+  assert.equal(ap.document.querySelector('[data-ad-slot="genre-detail"]').nextElementSibling.getAttribute('aria-labelledby'),'releases-heading');
+  assert.equal(radioVisible(ap),6);
+  assert.equal(ap.document.querySelectorAll('#station-list [data-ad-slot]').length,0);
+  assertsNoInteractiveAd(ap);
+  ap.link('.calendar-footer a[href$="privacy.html"]');await ap.wait();apPlaying();assert.equal(ids(ap).length,0);
+  const mobileAd=await setup('/V2/',new Map(),PREVIEW,390);assert.equal(radioVisible(mobileAd),4);
+  for (const [route,expected] of [
+    ['/V2/events/','events-calendar'], ['/V2/events/blak-festival-malaysia-2027/','event-detail'],
+    ['/V2/genres/','genres-directory'], ['/V2/genres/hardcore/','genre-detail']
+  ]) {
+    const direct=await setup(route,new Map(),PREVIEW);
+    assert.deepEqual(ids(direct),[expected]);assertsNoInteractiveAd(direct);
+  }
+  for(const route of ['/V2/?ads-preview=1','/V2/events/','/V2/events/blak-festival-malaysia-2027/','/V2/genres/','/V2/genres/hardcore/','/V2/privacy.html']){
+    const publicPage=await setup(route,new Map(),PROD,390);
+    assert.equal(ids(publicPage).length,0,route);
+    if(route.startsWith('/V2/?')) assert.equal(radioVisible(publicPage),6);
+  }
+  console.log('PASS: six approved preview placements, desktop/mobile counts, expand, filter, direct and partial navigation, unchanged audio, production disabled and no ad requests.');
+
 })().catch(err=>{console.error(err);process.exitCode=1;});
 function locHref(t){return t.loc.href;}

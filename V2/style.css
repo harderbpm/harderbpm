@@ -1008,3 +1008,36 @@ body:has(.radio-player) {padding-bottom:var(--picker-bar-height,var(--player-hei
 }
 .station-artwork .station-highlight-badge {top:0;left:0;max-width:100%;}
 @media(max-width:700px){.station-card .station-artwork{padding-top:22px;margin-bottom:12px;}}
+
+/* Inert advertising layout previews; no providers or tracking are loaded.
+   The containers have flexible heights; the illustrative creative may scale down. */
+.ad-slot {
+  box-sizing:border-box;min-width:0;width:100%;padding:16px;
+  background:#111;border:1px solid #444;border-radius:4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  text-align:center;overflow-wrap:anywhere;isolation:isolate;
+}
+.ad-slot-label {color:#bcbcbc;font-size:12px;font-weight:400;line-height:1.35;}
+.ad-slot-placeholder {
+  width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;padding:14px 10px;
+  background:repeating-linear-gradient(135deg,#242526 0 25px,#272829 25px 26px);
+  border:1px dashed #646464;color:#e0e0e0;line-height:1.35;
+}
+.ad-slot-placeholder strong {font-size:clamp(16px,2vw,22px);font-weight:700;}
+.ad-slot-placeholder span {font-size:13px;color:#c5c5c5;}
+.ad-slot-placeholder small {font-size:11px;color:#aaa;margin-top:3px;}
+.ad-slot-rectangle {grid-column:auto;justify-content:flex-start;align-self:stretch;}
+.ad-slot-rectangle .ad-slot-placeholder {max-width:300px;aspect-ratio:6/5;margin:auto 0;}
+.ad-slot-banner {grid-column:1/-1;margin:18px 0;}
+.ad-slot-banner .ad-slot-placeholder {min-height:90px;max-width:970px;}
+.ad-slot-reserved {border-style:dashed;}
+#page-content > .ad-slot-banner {width:calc(100% - 80px);max-width:1360px;margin:0 auto 15px;}
+@media(max-width:1050px){#page-content > .ad-slot-banner{width:calc(100% - 48px)}}
+@media(max-width:700px){
+  .station-grid:has(.ad-slot-rectangle){grid-auto-rows:auto;}
+  .ad-slot-rectangle{grid-column:1/-1;padding:12px;min-height:0;}
+  .ad-slot-banner{padding:12px;margin:12px 0;}
+  .ad-slot-banner .ad-slot-placeholder{min-height:100px;}
+  #page-content > .ad-slot-banner{width:calc(100% - 32px);}
+}
