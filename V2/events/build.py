@@ -162,7 +162,7 @@ def header(root):
 def footer(root):
     return f'''
 <footer class="site-footer calendar-footer"><div class="footer-container"><p>One place. The hardest sounds.</p>
-<div class="footer-links"><a href="{root}V2/">Home</a><a href="{root}V2/#genres">Genres</a><a href="{root}V2/events/">Events</a><a href="{root}privacy.html">Privacy &amp; Cookies</a></div>
+<div class="footer-links"><a href="{root}V2/">Home</a><a href="{root}V2/#genres">Genres</a><a href="{root}V2/events/">Events</a><a href="{root}V2/privacy.html">Privacy &amp; Cookies</a></div>
 <p class="copyright">HarderBPM • Worldwide harder styles radio &amp; events</p></div></footer>
 <div class="radio-player calendar-player" id="radio-player"><div class="player-container"><div class="player-station">
 <div class="player-artwork" id="player-artwork">BPM</div><div class="player-station-info"><label class="player-label" for="radio-select">RADIO PLAYER</label>
