@@ -2,6 +2,8 @@
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+import os
+import shutil
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[2]
@@ -12,7 +14,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 url=f"http://127.0.0.1:{server.server_port}/"
 try:
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--no-sandbox"])
+        browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or shutil.which("chromium"),args=["--no-sandbox"])
         for path,mobile in [("V2/",False),("V2/events/",True),("V2/events/airbeat-one-2027-de/",True)]:
             page=browser.new_page(viewport={"width":390 if mobile else 1200,"height":800},is_mobile=mobile,has_touch=mobile)
             requests=[]; errors=[]; outcomes=[503,201]
@@ -29,10 +31,10 @@ try:
                 card=page.locator(".station-card").filter(has_text="Hardcore Radio")
                 card.get_by_role("button",name="Report a problem").click()
             else:
-                expect(page.locator("#radio-select")).to_be_enabled()
-                page.locator("#radio-select").select_option(label="Hardcore Radio")
+                page.locator("#station-picker-trigger").click()
+                page.locator("#station-picker").get_by_role("button",name="Hardcore Radio",exact=False).click()
                 page.locator(".radio-player").get_by_role("button",name="Report a problem").click()
-            dialog=page.get_by_role("dialog");expect(dialog).to_be_visible()
+            dialog=page.locator(".report-dialog");expect(dialog).to_be_visible()
             expect(dialog.locator(".report-station")).to_have_text("Hardcore Radio")
             send=dialog.get_by_role("button",name="Send report")
             send.click();expect(dialog.get_by_role("status")).to_contain_text("choose at least one");assert not requests

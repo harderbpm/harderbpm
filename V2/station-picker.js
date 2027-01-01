@@ -1,0 +1,166 @@
+/* Shared, V2-only station chooser. Choosing a tile never starts an audio stream. */
+(() => {
+  function element(tag, className, value) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== undefined) node.textContent = value;
+    return node;
+  }
+
+  function createPicker({stations, onChoose, selected = null, statusFor = null}) {
+    const player = document.getElementById('radio-player');
+    const controls = player?.querySelector('.player-controls');
+    if (!controls || !stations.length || typeof onChoose !== 'function') return null;
+    const dialog = element('dialog', 'station-picker');
+    // Keep the existing native select/Listen live controls as fallback.
+    if (typeof dialog.showModal !== 'function') return null;
+    let current = selected;
+    let genre = '';
+    const trigger = element('button', 'station-picker-trigger');
+    trigger.id = 'station-picker-trigger';
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', 'station-picker');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.append(element('span', 'station-picker-trigger-icon', '▦'), element('span', '', 'Stations'));
+    trigger.firstElementChild.setAttribute('aria-hidden', 'true');
+    trigger.setAttribute('aria-label', 'Choose a station');
+    controls.prepend(trigger);
+
+    dialog.id = 'station-picker';
+    dialog.setAttribute('aria-labelledby', 'station-picker-title');
+    dialog.setAttribute('aria-describedby', 'station-picker-description');
+    const header = element('div', 'station-picker-header');
+    const heading = element('div', 'station-picker-heading');
+    const title = element('h2', '', 'Choose a station');
+    title.id = 'station-picker-title';
+    const subtitle = element('p', '', 'Select a tile, then press Play.');
+    subtitle.id = 'station-picker-description';
+    heading.append(title, subtitle);
+    const close = element('button', 'station-picker-close', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Close station chooser');
+    close.autofocus = true;
+    header.append(heading, close);
+
+    const filter = element('div', 'station-picker-filters');
+    filter.setAttribute('role', 'group');
+    filter.setAttribute('aria-label', 'Filter stations by genre');
+    const result = element('p', 'station-picker-count');
+    result.setAttribute('role', 'status');
+    result.setAttribute('aria-live', 'polite');
+    const grid = element('div', 'station-picker-grid');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', 'Radio stations');
+    const genres = ['', ...new Set(stations.map(station => station.genre).filter(Boolean))];
+    for (const name of genres) {
+      const chip = element('button', 'station-picker-chip', name || 'All');
+      chip.type = 'button';
+      chip.dataset.pickerGenre = name;
+      chip.setAttribute('aria-pressed', String(name === genre));
+      chip.addEventListener('click', () => {
+        genre = name;
+        filter.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pickerGenre === genre)));
+        renderTiles();
+      });
+      filter.append(chip);
+    }
+    const grip = element('div', 'station-picker-grip');
+    grip.setAttribute('aria-hidden', 'true');
+    dialog.append(grip, header, filter, result, grid);
+    document.body.append(dialog);
+
+    const same = (left, right) => !!left && !!right && left.name === right.name;
+    function assignSelection() {
+      trigger.setAttribute('aria-label', current ? 'Change station' : 'Choose a station');
+      grid.querySelectorAll('.station-picker-tile').forEach(tile => {
+        const station = stations[Number(tile.dataset.pickerIndex)];
+        const active = same(station, current);
+        tile.setAttribute('aria-pressed', String(active));
+        tile.querySelector('.station-picker-check').hidden = !active;
+      });
+    }
+    function updateTileMonitor(tile, station) {
+      let indicator = tile.querySelector('.station-picker-monitor');
+      const status = statusFor ? statusFor(station) : null;
+      if (!['online', 'unstable', 'offline'].includes(status)) {
+        indicator?.remove();
+        return;
+      }
+      if (!indicator) {
+        indicator = element('span', 'station-picker-monitor');
+        tile.append(indicator);
+      }
+      indicator.className = 'station-picker-monitor ' + status;
+      indicator.textContent = 'Monitor: ' + status;
+    }
+    function renderTiles() {
+      grid.replaceChildren();
+      const shown = stations.filter(station => !genre || station.genre === genre);
+      result.textContent = `${shown.length} ${shown.length === 1 ? 'station' : 'stations'}`;
+      for (const station of shown) {
+        const tile = element('button', 'station-picker-tile');
+        tile.type = 'button';
+        tile.dataset.pickerIndex = String(stations.indexOf(station));
+        // Original neutral equalizer symbol, not a purported broadcaster logo.
+        const icon = element('span', 'station-picker-wave');
+        icon.setAttribute('aria-hidden', 'true');
+        for (let i = 0; i < 5; i++) icon.append(element('span'));
+        const check = element('span', 'station-picker-check', '✓');
+        check.setAttribute('aria-hidden', 'true');
+        tile.append(icon, element('strong', 'station-picker-name', station.name), element('span', 'station-picker-genre', station.genre || 'Radio'), check);
+        updateTileMonitor(tile, station);
+        tile.addEventListener('click', () => {
+          // Existing selection is a no-op, including when its audio is playing.
+          if (!same(station, current)) onChoose(station);
+          current = station;
+          assignSelection();
+          dialog.close();
+        });
+        grid.append(tile);
+      }
+      assignSelection();
+    }
+    function sizeToPlayer() {
+      const height = Math.ceil(player.getBoundingClientRect().height);
+      if (height > 0) {
+        document.body.style.setProperty('--picker-bar-height', height + 'px');
+        dialog.style.setProperty('--picker-bar-offset', height + 'px');
+      }
+    }
+    trigger.addEventListener('click', () => {
+      if (dialog.open) return;
+      genre = '';
+      filter.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pickerGenre === genre)));
+      renderTiles();
+      grid.scrollTop = 0;
+      sizeToPlayer();
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+      close.focus();
+    });
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus();
+    });
+    dialog.addEventListener('click', event => {
+      const {left, top, right, bottom} = dialog.getBoundingClientRect();
+      if (event.target === dialog && (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)) dialog.close();
+    });
+    player.classList.add('has-station-picker');
+    sizeToPlayer();
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(sizeToPlayer);
+      observer.observe(player);
+    }
+    renderTiles();
+    return {
+      setSelected(station) { current = station; assignSelection(); },
+      refreshStatus() {
+        grid.querySelectorAll('.station-picker-tile').forEach(tile => updateTileMonitor(tile, stations[Number(tile.dataset.pickerIndex)]));
+      }
+    };
+  }
+  globalThis.HarderBPMStationPicker = {createPicker};
+})();
