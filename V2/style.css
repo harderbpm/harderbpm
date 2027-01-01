@@ -969,3 +969,13 @@ body:has(.radio-player.has-station-picker .station-report:not(:disabled)) {
   .station-picker[open] { overflow-y:auto; }
   .station-picker-grid { overflow:visible; flex:none; }
 }
+
+/* Device-only remembered radio preference. */
+.station-memory {
+  display:flex; flex:none; align-items:center; flex-wrap:wrap; gap:7px;
+  min-height:40px; margin:9px 0 0; padding:6px 9px;
+  border:1px solid #444; border-radius:6px; background:#1b1b1b;
+  color:#ededed; font-size:12px; cursor:pointer;
+}
+.station-memory input { accent-color:var(--yellow); width:17px; height:17px; flex:none; }
+.station-memory-note { color:#bdbdbd; font-size:11px; margin-left:auto; }
