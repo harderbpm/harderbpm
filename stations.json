@@ -9,48 +9,395 @@
     "name": "Real Hardstyle Radio",
     "shortName": "RHR",
     "genre": "Hardstyle",
-    "stream": "https://stream.realhardstyle.nl/"
+    "stream": "https://stream.realhardstyle.nl/",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
   },
   {
     "name": "Hardstyle FM",
     "shortName": "HFM",
     "genre": "Hardstyle",
     "description": "24/7 hardstyle radio",
-    "stream": "https://hardstylefm.stream.laut.fm/hardstylefm"
+    "stream": "https://hardstylefm.stream.laut.fm/hardstylefm",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
   },
- {
-  "name": "sunshine live - Schranz",
-  "shortName": "SSL",
-  "genre": "Hard Techno",
-  "description": "Hard Techno & Schranz",
-  "stream": "https://stream.sunshine-live.de/schranz/mp3-192"
-},
   {
-  "name": "SkellyWays Radio",
-  "shortName": "SW",
-  "genre": "Hardcore",
-  "description": "Hardcore radio",
-  "stream": "https://s31.ssl-stream.com:8060/radio.mp3"
-},
-{
-  "name": "Frenchcore Radio",
-  "shortName": "FCR",
-  "genre": "Frenchcore",
-  "description": "Frenchcore radio",
-  "stream": "https://stream.laut.fm/frenchcoreradio"
-},  
-{
-  "name": "Bluecore",
-  "shortName": "BC",
-  "genre": "Hardcore",
-  "description": "Hardcore, Frenchcore & Uptempo",
-  "stream": "https://stream.laut.fm/bluecore"
-},
+    "name": "sunshine live - Schranz",
+    "shortName": "SSL",
+    "genre": "Hard Techno",
+    "description": "Hard Techno & Schranz",
+    "stream": "https://stream.sunshine-live.de/schranz/mp3-192",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
   {
-  "name": "Krach Keller",
-  "shortName": "KK",
-  "genre": "Uptempo",
-  "description": "Hardcore & Uptempo",
-  "stream": "https://stream.laut.fm/krach-keller"
-}
+    "name": "SkellyWays Radio",
+    "shortName": "SW",
+    "genre": "Hardcore",
+    "description": "Hardcore radio",
+    "stream": "https://s31.ssl-stream.com:8060/radio.mp3"
+  },
+  {
+    "name": "Frenchcore Radio",
+    "shortName": "FCR",
+    "genre": "Frenchcore",
+    "description": "Frenchcore radio",
+    "stream": "https://stream.laut.fm/frenchcoreradio",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Bluecore",
+    "shortName": "BC",
+    "genre": "Hardcore",
+    "description": "Hardcore, Frenchcore & Uptempo",
+    "stream": "https://stream.laut.fm/bluecore",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Krach Keller",
+    "shortName": "KK",
+    "genre": "Uptempo",
+    "description": "Hardcore & Uptempo",
+    "stream": "https://stream.laut.fm/krach-keller",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Hardcore Power Radio",
+    "shortName": "HPR",
+    "genre": "Hardcore",
+    "genres": [
+      "Hardcore",
+      "Early Hardcore",
+      "Mainstream Hardcore",
+      "Uptempo",
+      "Terror",
+      "Frenchcore",
+      "Industrial Hardcore"
+    ],
+    "description": "24/7 hardcore and gabber, from old-school to uptempo, terror and industrial.",
+    "stream": "https://hardcorepower.beheerstream.nl:8012/stream",
+    "sourceUrl": "https://www.hardcorepower.nl/player",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Netherlands"
+  },
+  {
+    "name": "Harder.fm",
+    "shortName": "HDF",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Euphoric Hardstyle",
+      "Uptempo"
+    ],
+    "description": "24/7 raw and euphoric hardstyle, uptempo and DJ mixes.",
+    "stream": "https://stream.home.halewijnen.nl/listen/harder.fm/mp3",
+    "sourceUrl": "https://harder.fm/en/",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Netherlands"
+  },
+  {
+    "name": "HARDCORERADIO.CZ",
+    "shortName": "HCZ",
+    "genre": "Hardcore",
+    "genres": [
+      "Hardcore",
+      "Frenchcore",
+      "Uptempo",
+      "Rawstyle",
+      "Early Hardcore",
+      "Hard Techno"
+    ],
+    "description": "Czech hardcore, frenchcore and uptempo radio with tekkno and schranz shows.",
+    "stream": "https://radio.hardcoreradio.cz/listen/hardcore_radio/radio.mp3",
+    "sourceUrl": "https://www.hardcoreradio.cz/",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Czechia"
+  },
+  {
+    "name": "Bounce Radio",
+    "shortName": "BR",
+    "genre": "Hardcore",
+    "genres": [
+      "Hardcore",
+      "Hard Dance"
+    ],
+    "description": "UK hardcore, happy hardcore, J-core, freeform and gabber from international DJs.",
+    "stream": "https://a10.asurahosting.com/listen/bounce_radio_/radio.mp3",
+    "sourceUrl": "https://www.bounceradio.co.uk/",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "United Kingdom"
+  },
+  {
+    "name": "HardBase.FM",
+    "shortName": "HBF",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Euphoric Hardstyle",
+      "Hardcore",
+      "Hard Techno"
+    ],
+    "description": "Hardstyle, euphoric and raw styles, early hardstyle, hardcore and hard techno.",
+    "stream": "https://listen.hardbase.fm/tunein-mp3",
+    "sourceUrl": "https://www.hardbase.fm/streamlinks",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Germany"
+  },
+  {
+    "name": "Blutonium Radio",
+    "shortName": "BLT",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Hard Dance",
+      "Rawstyle",
+      "Hardcore"
+    ],
+    "description": "Official Blutonium Records radio with harder dance music and live DJ shows.",
+    "stream": "https://blutoniumradio.stream.laut.fm/blutoniumradio",
+    "sourceUrl": "https://laut.fm/blutoniumradio",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Ground FM",
+    "shortName": "GFM",
+    "genre": "Hard Dance",
+    "genres": [
+      "Hard Dance",
+      "Hardstyle",
+      "Rawstyle",
+      "Hardcore",
+      "Hard Techno"
+    ],
+    "description": "Hard dance, hardstyle, rawstyle, hardcore, hard techno and drum & bass.",
+    "stream": "https://groundfm.stream.laut.fm/groundfm",
+    "sourceUrl": "https://laut.fm/groundfm",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Freestyleradio 01",
+    "shortName": "FR01",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Uptempo"
+    ],
+    "description": "Hardstyle, rawstyle and uptempo radio.",
+    "stream": "https://freestyleradio01.stream.laut.fm/freestyleradio01",
+    "sourceUrl": "https://laut.fm/freestyleradio01",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Tekkzilla FM",
+    "shortName": "TZF",
+    "genre": "Other Harder Styles",
+    "genres": [
+      "Other Harder Styles",
+      "Hardcore",
+      "Frenchcore",
+      "Uptempo"
+    ],
+    "description": "Hardtekk, hardcore, Frenchcore and uptempo with selected psychedelic shows.",
+    "stream": "https://tekkzilla-fm.stream.laut.fm/tekkzilla-fm",
+    "sourceUrl": "https://laut.fm/tekkzilla-fm",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "J Town Hardstyle",
+    "shortName": "JTH",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Hardcore",
+      "Hard Dance"
+    ],
+    "description": "Hardstyle, hardcore, hardbass and hard dance.",
+    "stream": "https://jtown-hardstyle.stream.laut.fm/jtown-hardstyle",
+    "sourceUrl": "https://laut.fm/jtown-hardstyle",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Deutscherkrach",
+    "shortName": "DKR",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Uptempo"
+    ],
+    "description": "24/7 hardstyle, from rawstyle to uptempo.",
+    "stream": "https://deutscherkrach.stream.laut.fm/deutscherkrach",
+    "sourceUrl": "https://laut.fm/deutscherkrach",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Alineum-Radio",
+    "shortName": "ALR",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Hardcore",
+      "Hard Dance"
+    ],
+    "description": "Current hardstyle, rawstyle, hardcore and harder dance tracks.",
+    "stream": "https://alineum-radio.stream.laut.fm/alineum-radio",
+    "sourceUrl": "https://laut.fm/alineum-radio",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Hard FM (laut.fm)",
+    "shortName": "HFL",
+    "genre": "Hardcore",
+    "genres": [
+      "Hardcore",
+      "Hardstyle",
+      "Frenchcore"
+    ],
+    "description": "Hardcore, hardstyle, Frenchcore and jumpstyle.",
+    "stream": "https://hard-fm.stream.laut.fm/hard-fm",
+    "sourceUrl": "https://laut.fm/hard-fm",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Terrorpiet 1 Radio",
+    "shortName": "TP1",
+    "genre": "Terror",
+    "genres": [
+      "Terror",
+      "Speedcore",
+      "Uptempo",
+      "Hardcore"
+    ],
+    "description": "Terror, speedcore, hardcore and uptempo.",
+    "stream": "https://terrorpiet1radio.stream.laut.fm/terrorpiet1radio",
+    "sourceUrl": "https://laut.fm/terrorpiet1radio",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "RAW Radio Germany",
+    "shortName": "RRG",
+    "genre": "Rawstyle",
+    "genres": [
+      "Rawstyle",
+      "Hardstyle",
+      "Uptempo"
+    ],
+    "description": "Raw hardstyle, hardstyle and uptempo.",
+    "stream": "https://rawradiogermany.stream.laut.fm/rawradiogermany",
+    "sourceUrl": "https://laut.fm/rawradiogermany",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Germany"
+  },
+  {
+    "name": "Harderstyles By Rosko",
+    "shortName": "HBR",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Uptempo",
+      "Hardcore",
+      "Frenchcore"
+    ],
+    "description": "Harder styles mix of hardstyle, hardcore, Frenchcore, uptempo and happy hardcore.",
+    "stream": "https://harderstyles-by-rosko.stream.laut.fm/harderstyles-by-rosko",
+    "sourceUrl": "https://laut.fm/harderstyles-by-rosko",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "Hardstation 1",
+    "shortName": "HS1",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Rawstyle",
+      "Uptempo",
+      "Hardcore"
+    ],
+    "description": "24/7 hardstyle, rawstyle, uptempo, hardcore and techno.",
+    "stream": "https://hardstation1.stream.laut.fm/hardstation1",
+    "sourceUrl": "https://laut.fm/hardstation1",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head"
+  },
+  {
+    "name": "I Love Hardstyle",
+    "shortName": "ILH",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle",
+      "Hard Dance"
+    ],
+    "description": "Hardstyle, tekk, hard dance and bouncy techno.",
+    "stream": "https://play.ilovemusic.de/ilm_ilovehardstyle/mp3-192/",
+    "sourceUrl": "https://ilovemusic.de/streams",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Germany"
+  },
+  {
+    "name": "HardBestFM - Hardstyle",
+    "shortName": "HBH",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle"
+    ],
+    "description": "24/7 hardstyle radio from China.",
+    "stream": "https://fm.hardbest.cn/listen/hardstyle/radio.mp3",
+    "sourceUrl": "https://www.hardbest.cn/",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "China"
+  },
+  {
+    "name": "HardBestFM - Hardcore",
+    "shortName": "HBC",
+    "genre": "Hardcore",
+    "genres": [
+      "Hardcore"
+    ],
+    "description": "24/7 hardcore radio from China.",
+    "stream": "https://fm.hardbest.cn/listen/hardcore/radio.mp3",
+    "sourceUrl": "https://www.hardbest.cn/",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "China"
+  },
+  {
+    "name": "Radio Record - Hardstyle",
+    "shortName": "RRH",
+    "genre": "Hardstyle",
+    "genres": [
+      "Hardstyle"
+    ],
+    "description": "Hardstyle channel from Radio Record.",
+    "stream": "https://radiorecord.hostingradio.ru/teo96.aacp",
+    "sourceUrl": "https://www.radiorecord.ru/station/teo",
+    "lastVerified": "2027-01-01",
+    "linkVerification": "https-audio-head",
+    "countryName": "Russia"
+  }
 ]

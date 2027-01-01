@@ -16,6 +16,12 @@
     if (typeof dialog.showModal !== 'function') return null;
     let current = selected;
     let genre = '';
+    let query = '';
+    const supported = ['Hardstyle','Rawstyle','Euphoric Hardstyle','Hardstyle Classics','Hardcore','Mainstream Hardcore','Early Hardcore','Millennium Hardcore','Uptempo','Frenchcore','Terror','Speedcore','Industrial Hardcore','Crossbreed','Hard Dance','Hard Techno','Other Harder Styles'];
+    const matchesGenre = (station, name) => !name || station.genre === name ||
+      (Array.isArray(station.genres) && station.genres.includes(name)) ||
+      new RegExp('(^|[^\\w-])' + name + '(?=$|[^\\w-])','i').test(station.description || '');
+    const matchesQuery = station => !query || [station.name,station.genre,...(station.genres || []),station.description,station.countryName].filter(Boolean).join(' ').toLowerCase().includes(query);
     const trigger = element('button', 'station-picker-trigger');
     trigger.id = 'station-picker-trigger';
     trigger.type = 'button';
@@ -43,6 +49,10 @@
     close.autofocus = true;
     header.append(heading, close);
 
+    const search = element('input', 'station-picker-search');
+    search.type = 'search'; search.placeholder = 'Search stations or genres';
+    search.setAttribute('aria-label','Search stations or genres');
+    search.addEventListener('input', () => {query = search.value.trim().toLowerCase();renderTiles();grid.scrollTop=0;});
     const filter = element('div', 'station-picker-filters');
     filter.setAttribute('role', 'group');
     filter.setAttribute('aria-label', 'Filter stations by genre');
@@ -52,7 +62,7 @@
     const grid = element('div', 'station-picker-grid');
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Radio stations');
-    const genres = ['', ...new Set(stations.map(station => station.genre).filter(Boolean))];
+    const genres = ['',...supported.filter(name => stations.some(station => matchesGenre(station,name)))];
     for (const name of genres) {
       const chip = element('button', 'station-picker-chip', name || 'All');
       chip.type = 'button';
@@ -67,7 +77,7 @@
     }
     const grip = element('div', 'station-picker-grip');
     grip.setAttribute('aria-hidden', 'true');
-    dialog.append(grip, header, filter, result, grid);
+    dialog.append(grip, header, search, filter, result, grid);
     document.body.append(dialog);
 
     const same = (left, right) => !!left && !!right && left.name === right.name;
@@ -84,7 +94,10 @@
       let indicator = tile.querySelector('.station-picker-monitor');
       const status = statusFor ? statusFor(station) : null;
       if (!['online', 'unstable', 'offline'].includes(status)) {
-        indicator?.remove();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(station.lastVerified || '') || station.linkVerification !== 'https-audio-head') {indicator?.remove();return;}
+        if (!indicator) {indicator=element('span','station-picker-monitor');tile.append(indicator);}
+        indicator.className='station-picker-monitor';
+        indicator.textContent='Link checked: '+station.lastVerified;
         return;
       }
       if (!indicator) {
@@ -96,8 +109,9 @@
     }
     function renderTiles() {
       grid.replaceChildren();
-      const shown = stations.filter(station => !genre || station.genre === genre);
+      const shown = stations.filter(station => matchesGenre(station,genre) && matchesQuery(station));
       result.textContent = `${shown.length} ${shown.length === 1 ? 'station' : 'stations'}`;
+      if (!shown.length) grid.append(element('p','station-picker-empty','No matching stations. Try another search or genre.'));
       for (const station of shown) {
         const tile = element('button', 'station-picker-tile');
         tile.type = 'button';
@@ -108,7 +122,7 @@
         for (let i = 0; i < 5; i++) icon.append(element('span'));
         const check = element('span', 'station-picker-check', '✓');
         check.setAttribute('aria-hidden', 'true');
-        tile.append(icon, element('strong', 'station-picker-name', station.name), element('span', 'station-picker-genre', station.genre || 'Radio'), check);
+        tile.append(icon, element('strong', 'station-picker-name', station.name), element('span', 'station-picker-genre', (station.genre || 'Radio')+(genre && station.genre !== genre ? ' • also '+genre : '')), check);
         updateTileMonitor(tile, station);
         tile.addEventListener('click', () => {
           // Synchronous dispatch preserves the user gesture for audio playback.
@@ -131,7 +145,7 @@
     }
     trigger.addEventListener('click', () => {
       if (dialog.open) return;
-      genre = '';
+      genre = ''; query=''; search.value='';
       filter.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pickerGenre === genre)));
       renderTiles();
       grid.scrollTop = 0;

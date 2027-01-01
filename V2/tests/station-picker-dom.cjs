@@ -78,7 +78,12 @@ async function test(relative){
   assert.equal(tiles().length,stationData.length);
   assert.equal(trigger.getAttribute('aria-expanded'),'true');
   picker.querySelector('[data-picker-genre="Hardstyle"]').click();
-  assert.deepEqual(tiles().map(t=>t.querySelector('.station-picker-name').textContent),stationData.filter(s=>s.genre==='Hardstyle').map(s=>s.name));
+  assert.deepEqual(tiles().map(t=>t.querySelector('.station-picker-name').textContent),stationData.filter(s=>s.genre==='Hardstyle'||s.genres?.includes('Hardstyle')||/(^|[^\w-])Hardstyle(?=$|[^\w-])/i.test(s.description||'')).map(s=>s.name));
+  const search=picker.querySelector('.station-picker-search');
+  search.value='real hardstyle'; search.dispatchEvent(new document.defaultView.Event('input'));
+  assert.deepEqual(tiles().map(t=>t.querySelector('.station-picker-name').textContent),['Real Hardstyle Radio']);
+  search.value='not-a-real-station';search.dispatchEvent(new document.defaultView.Event('input'));assert.equal(tiles().length,0);
+  search.value=''; search.dispatchEvent(new document.defaultView.Event('input'));
   tile('Real Hardstyle Radio').click();
   assert.equal(picker.open,false);
   assert.equal(stats.play,1);

@@ -131,7 +131,7 @@
       const problem = textElement('button','station-report','⚑ Report a problem'); problem.type = 'button'; problem.dataset.reportStation = station.name;
       const status = stationStatus(station);
       card.append(textElement('div','station-initials',station.shortName || 'BPM'),textElement('h3','',station.name),
-        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),textElement('p','station-status ' + status,'Monitor: ' + status),button,problem);
+        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),textElement('p','station-status ' + status,status==='unknown' && station.linkVerification==='https-audio-head' && /^\d{4}-\d{2}-\d{2}$/.test(station.lastVerified || '') ? 'Link checked: '+station.lastVerified : 'Monitor: ' + status),button,problem);
       list.append(card);
     }
     refreshButtons();

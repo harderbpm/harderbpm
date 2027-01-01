@@ -905,6 +905,9 @@ input:focus-visible {
   width:44px; height:44px; flex:none; border:1px solid #5b5b5b; border-radius:6px;
   background:transparent; color:white; font-size:26px; cursor:pointer; line-height:1;
 }
+.station-picker-search { flex:none; width:100%; min-height:42px; margin:9px 0 0; padding:8px 12px; border:1px solid #676767; border-radius:7px; color:#fff; background:#222; font:inherit; font-size:14px; }
+.station-picker-search:focus-visible { outline:2px solid var(--yellow); outline-offset:2px; }
+.station-picker-empty { grid-column:1/-1; color:#bdbdbd; padding:12px; margin:0; }
 .station-picker-filters {
   display:flex; flex:none; overflow-x:auto; gap:7px; padding:12px 3px 8px;
   scrollbar-width:thin; scrollbar-color:#777 #222;

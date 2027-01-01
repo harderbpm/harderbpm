@@ -8,6 +8,7 @@ const {parseHTML,DOMParser}=require('linkedom');
 const root=path.join(__dirname,'../..');
 const src=name=>fs.readFileSync(path.join(root,name),'utf8');
 const stations=JSON.parse(src('stations.json'));
+const matchingStations=genre=>stations.filter(s=>s.genre===genre||s.genres?.includes(genre)||new RegExp('(^|[^\\w-])'+genre+'(?=$|[^\\w-])','i').test(s.description||'')).map(s=>s.name);
 const origin='https://test.invalid';
 const wait=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));};
 function fileFor(u) {
@@ -165,7 +166,7 @@ async function startPlaying(t) {
   assert.equal(g.document.querySelectorAll('.genre-directory-card').length,17);
   g.link('.genre-directory-card[href$="/hardcore/"]');await g.wait();playing();
   assert.equal(g.loc.pathname,'/V2/genres/hardcore/');
-  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent),['Hardcore Radio','SkellyWays Radio','Bluecore','Krach Keller']);
+  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent),matchingStations('Hardcore'));
   const genreCards=[...g.document.querySelectorAll('.calendar-card')];
   assert.ok(genreCards.length>0&&genreCards.length<=6);
   assert.ok(genreCards.every(c=>JSON.parse(c.dataset.genres).includes('Hardcore')));
@@ -176,11 +177,11 @@ async function startPlaying(t) {
   assert.ok(g.document.querySelector('.event-detail'));
   g.history.back();await g.wait();playing();assert.equal(g.loc.pathname,'/V2/genres/hardcore/');
   g.link('.genre-chips a[href$="/rawstyle/"]');await g.wait();playing();
-  assert.equal(g.document.querySelectorAll('.station-card').length,0);
-  assert.match(g.document.querySelector('#station-list').textContent,/No verified Rawstyle/);
+  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent),matchingStations('Rawstyle'));
+  assert.ok(matchingStations('Rawstyle').length>0);
   g.history.back();await g.wait();playing();
   g.history.forward();await g.wait();playing();
-  const dg=await setup('/V2/genres/hardcore/');assert.equal(dg.document.querySelectorAll('.station-card').length,4);
+  const dg=await setup('/V2/genres/hardcore/');assert.equal(dg.document.querySelectorAll('.station-card').length,matchingStations('Hardcore').length);
   assert.equal(dg.stats.play,0);
   const directPlaying=await startPlaying(dg);
   dg.link('.genre-back');await dg.wait();directPlaying();assert.equal(dg.loc.pathname,'/V2/genres/');

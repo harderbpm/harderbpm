@@ -52,7 +52,7 @@ try:
                 expect(dlg.locator(".station-picker-grid")).to_have_css("grid-template-columns", __import__("re").compile(r"^\d+(?:\.\d+)?px \d+(?:\.\d+)?px$"))
                 if mobile and path=="V2/events/":page.screenshot(path="/tmp/hardbpm-picker-mobile.png")
                 dlg.get_by_role("button",name="Hardstyle",exact=True).click()
-                expect(dlg.locator(".station-picker-tile")).to_have_count(sum(s["genre"]=="Hardstyle" for s in STATIONS))
+                expect(dlg.locator(".station-picker-tile")).to_have_count(sum(s["genre"]=="Hardstyle" or "Hardstyle" in s.get("genres",[]) or bool(__import__("re").search(r"(?<![\w-])Hardstyle(?![\w-])",s.get("description",""),__import__("re").I)) for s in STATIONS))
                 dlg.get_by_role("button",name="Real Hardstyle Radio",exact=False).click()
                 expect(dlg).not_to_be_visible()
                 assert page.evaluate("window.playCount")==1

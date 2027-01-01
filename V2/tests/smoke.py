@@ -81,7 +81,7 @@ try:
         page.locator("#player-button").click()
         expect(page.locator("#player-state")).to_have_text("Could not start stream. Try again.")
         page.locator('a.genre-card[href="./genres/hardcore/"]').click()
-        expect(page.locator(".station-card")).to_have_count(4)
+        expect(page.locator(".station-card")).to_have_count(sum(s["genre"]=="Hardcore" or "Hardcore" in s.get("genres",[]) or bool(__import__("re").search(r"(?<![\w-])Hardcore(?![\w-])",s.get("description",""),__import__("re").I)) for s in STATIONS))
         expect(page.locator("[data-current-genre]")).to_have_attribute("data-current-genre","Hardcore")
         page.locator("#main-navigation a").filter(has_text="Home").click()
         expect(page.locator(".station-card")).to_have_count(len(STATIONS))
