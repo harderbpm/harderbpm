@@ -53,3 +53,20 @@
 @media(min-width:1200px){.filters{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-width:1100px){.calendar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-shell,.calendar-hero-inner{padding-left:24px;padding-right:24px}}
 @media(max-width:700px){.calendar-shell,.calendar-hero-inner{padding-left:16px;padding-right:16px}.calendar-hero{min-height:200px;background-position:70% 50%}.calendar-hero h1{font-size:clamp(3rem,14vw,5rem)}.calendar-hero p{font-size:.9rem}.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:12px}.calendar-grid{grid-template-columns:minmax(0,1fr)}.calendar-card{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}.calendar-card .card-art{min-height:128px}.event-detail{padding:18px 16px 30px;grid-template-columns:minmax(0,1fr);gap:16px}.detail-main h1{font-size:2.6rem}.detail-art .card-art{min-height:180px}.calendar-results{align-items:flex-start;flex-direction:column;gap:6px}.calendar-group{margin:20px 0}.calendar-player .radio-select{max-width:100%}.calendar-player .player-artwork{display:none}.calendar-player .player-label{display:none}}
+
+/* Event map tiles: local geography, no external map service. */
+.card-art.has-event-map{padding:9px 5px;background:radial-gradient(ellipse at 50% 50%,#2b2306 0%,#15140e 45%,#080808 90%);min-height:132px}
+.card-art.has-event-map:before,.card-art.has-event-map:after{display:none}
+.card-art.has-event-map>b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+.event-map{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.event-map-graphic{display:block;width:100%;height:auto;max-width:290px;max-height:215px;overflow:visible}
+.map-country-label{font-size:clamp(.65rem,1.35vw,.83rem);font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:#ffda00;line-height:1.15;overflow-wrap:anywhere;max-width:100%}
+.map-location-label{font-size:clamp(.63rem,1.2vw,.78rem);font-weight:700;color:#e3e3e3;line-height:1.15;overflow-wrap:anywhere;max-width:100%}
+.detail-art .card-art.has-event-map{padding:20px;min-height:280px}
+.detail-art .event-map-graphic{max-width:360px;max-height:300px}
+.detail-art .map-country-label{font-size:1.1rem}
+.detail-art .map-location-label{font-size:.9rem}
+.map-attribution{color:#aaa;font-size:.73rem;line-height:1.5;text-align:center;padding:0 12px 20px;max-width:100%;overflow-wrap:anywhere}
+.map-attribution a{text-decoration:underline;color:#ddc34a}
+@media(max-width:700px){.card-art.has-event-map{padding:8px 4px;min-height:128px}.event-map{gap:3px}.detail-art .card-art.has-event-map{min-height:180px;padding:13px}.detail-art .event-map-graphic{max-width:270px;max-height:200px}}
+.event-detail>.map-attribution{grid-column:1/-1}

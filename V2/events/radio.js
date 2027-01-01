@@ -33,6 +33,8 @@
     document.head.append(script);
   });
   void loadScript('report.js');
+  // Older generated event pages load maps here; regenerated pages include maps.js directly.
+  if (!document.querySelector('script[src$="maps.js"]')) void loadScript('events/maps.js');
   const pickerReady = loadScript('station-picker.js');
 
   // Native select is deliberately retained as a fallback if the chooser cannot load.
