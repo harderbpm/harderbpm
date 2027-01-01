@@ -1,0 +1,169 @@
+/* Integration against actual static V2 documents and all relevant page scripts with mocked
+   network/history/audio. No external stream is fetched, decoded or played. Requires linkedom. */
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {parseHTML,DOMParser}=require('linkedom');
+const root=path.join(__dirname,'../..');
+const src=name=>fs.readFileSync(path.join(root,name),'utf8');
+const stations=JSON.parse(src('stations.json'));
+const origin='https://test.invalid';
+const wait=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r));};
+function fileFor(u) {
+  let name=u.pathname.slice(1);
+  if(name.endsWith('/'))name+='index.html';
+  if(name==='V2/privacy')name+=' .html'.replace(' ','');
+  return name;
+}
+async function setup(route) {
+  let locationURL=new URL(route,origin), idx=0, stack=[{url:locationURL.href,state:null}], currentScript=null;
+  const {document,window}=parseHTML(src(fileFor(locationURL)));
+  const stats={play:0,pause:0,requests:[],scripts:[],intervals:new Set(),nextInterval:0};
+  const media=Object.getPrototypeOf(document.createElement('audio'));
+  media.load=function(){};
+  media.pause=function(){stats.pause++;};
+  media.play=function(){stats.play++;this.dispatchEvent(new window.Event('playing'));return Promise.resolve();};
+  window.HTMLElement.prototype.getBoundingClientRect=()=>({height:100,left:0,right:300,top:0,bottom:100});
+  window.HTMLElement.prototype.showModal=function(){this.open=true;this.setAttribute('open','');};
+  window.HTMLElement.prototype.close=function(){this.open=false;this.removeAttribute('open');this.dispatchEvent(new window.Event('close'));};
+  // Give linkedom HTMLSelectElement the selection API used by real browsers.
+  const sp=Object.getPrototypeOf(document.createElement('select'));
+  Object.defineProperty(sp,'value',{configurable:true,get(){return this._value??this.querySelector('option[selected]')?.getAttribute('value')??this.querySelector('option')?.getAttribute('value')??'';},set(v){this._value=String(v);}});
+  if (!Object.getOwnPropertyDescriptor(sp,'options')) Object.defineProperty(sp,'options',{get(){return [...this.querySelectorAll('option')];}});
+  Object.defineProperty(document,'currentScript',{get(){return currentScript;}});
+  Object.defineProperty(document,'readyState',{value:'complete'});
+  const loc={get href(){return locationURL.href;},get origin(){return locationURL.origin;},get pathname(){return locationURL.pathname;},get search(){return locationURL.search;},get hash(){return locationURL.hash;}};
+  const globalListeners=new Map();
+  function addEventListener(name,fn){if(!globalListeners.has(name))globalListeners.set(name,[]);globalListeners.get(name).push(fn);}
+  function emit(name,event){globalListeners.get(name)?.forEach(fn=>fn(event));}
+  function setLocation(url) {locationURL=new URL(url,locationURL);}
+  const history={
+    get state(){return stack[idx].state;},
+    replaceState(state,_,url){setLocation(url);stack[idx]={url:locationURL.href,state};},
+    pushState(state,_,url){setLocation(url);stack.splice(idx+1);stack.push({url:locationURL.href,state});idx++;},
+    back(){if(idx>0){idx--;setLocation(stack[idx].url);emit('popstate',{state:stack[idx].state});}},
+    forward(){if(idx+1<stack.length){idx++;setLocation(stack[idx].url);emit('popstate',{state:stack[idx].state});}}
+  };
+  const globals={document,location:loc,history,DOMParser,URL,URLSearchParams,Event:window.Event,AbortSignal,AbortController,MutationObserver:window.MutationObserver,
+    queueMicrotask,setTimeout,clearTimeout,console,addEventListener,requestAnimationFrame:fn=>fn(),scrollTo(){},scrollX:0,scrollY:0,
+    setInterval(fn){const id=++stats.nextInterval;stats.intervals.add(id);return id;},clearInterval(id){stats.intervals.delete(id);},
+    fetch:async addr=>{
+      const u=new URL(String(addr),locationURL);stats.requests.push(u.href);
+      if(u.href.includes('harderbpm-stream-status'))return {ok:true,json:async()=>({stations:[]})};
+      assert.equal(u.origin,origin,'Unexpected external request: '+u.href);
+      if(u.pathname==='/stations.json')return {ok:true,json:async()=>stations};
+      if(u.pathname.endsWith('.json'))return {ok:true,json:async()=>JSON.parse(src(fileFor(u)))};
+      const name=fileFor(u);
+      if(!fs.existsSync(path.join(root,name)))return {ok:false,status:404};
+      return {ok:true,url:u.origin+u.pathname+u.search,text:async()=>src(name)};
+    }
+  };
+  const ctx=vm.createContext(globals);
+  function script(name) {
+    stats.scripts.push(name);
+    currentScript={src:origin+'/'+name};
+    vm.runInContext(src(name),ctx,{filename:name});
+    currentScript=null;
+  }
+  const append=document.head.append.bind(document.head);
+  document.head.append=function(...nodes){
+    append(...nodes);
+    for(const node of nodes) {
+      if(node.tagName==='SCRIPT' && node.src) {
+        const name=new URL(node.src,locationURL).pathname.slice(1);
+        setImmediate(()=>{
+          if(name==='V2/radio-preference.js'&&!fs.existsSync(path.join(root,name))){node.onerror?.();return;}
+          if(name==='V2/report.js'){node.onload?.();return;} // Modal separately covered; no submission.
+          script(name);node.onload?.();
+        });
+      }
+      if(node.tagName==='LINK' && node.rel==='stylesheet')setImmediate(()=>node.onload?.());
+    }
+  };
+  if(route.startsWith('/V2/events/')) {
+    if(route==='/V2/events/')script('V2/events/calendar.js');
+    script('V2/events/radio.js');
+  } else {script('V2/station-picker.js');script('V2/app.js');}
+  await wait();
+  return {document,window,history,ctx,stats,loc,link(selector){const a=document.querySelector(selector);assert.ok(a,selector);const e=new window.Event('click',{bubbles:true,cancelable:true});a.dispatchEvent(e);return e;},async wait(){await wait();}};
+}
+async function startPlaying(t) {
+  assert.equal(t.stats.play,0);
+  assert.ok(t.document.getElementById('player-button').disabled);
+  t.document.getElementById('station-picker-trigger').click();
+  t.document.querySelector('.station-picker-tile').click();await t.wait();
+  assert.equal(t.stats.play,1);
+  const a=t.document.getElementById('audio-player');
+  const player=t.document.getElementById('radio-player'), pause=t.stats.pause;
+  const selected=t.ctx.HarderBPMRadio.getSelected();
+  return ()=> {
+    assert.equal(t.document.getElementById('audio-player'),a,'audio connection node must survive navigation');
+    assert.equal(t.document.getElementById('radio-player'),player,'player shell must survive navigation');
+    assert.equal(t.stats.play,1,'no restart or replay on navigation');
+    assert.equal(t.stats.pause,pause,'no pause on navigation');
+    assert.equal(t.ctx.HarderBPMRadio.getSelected(),selected);
+    assert.equal(t.document.getElementById('player-state').textContent,'Playing on this device');
+    assert.equal(t.document.querySelectorAll('#station-picker').length,1);
+    assert.equal(t.document.querySelector('#player-report').dataset.reportStation,selected.name);
+  };
+}
+(async()=>{
+  const t=await setup('/V2/'), keep=await startPlaying(t);
+  const d=t.document;
+  assert.equal(t.link('.main-navigation a[href="./events/"]').defaultPrevented,true);
+  await t.wait();keep();
+  assert.equal(t.loc.pathname,'/V2/events/');
+  assert.match(d.title,/Events 2027/);
+  assert.equal(d.querySelectorAll('.calendar-card').length,146);
+  assert.equal(d.querySelectorAll('.event-map').length,146);
+  assert.equal(t.stats.intervals.size,1);
+  const search=d.querySelector('#filter-search');search.value='BLAK Festival Malaysia 2027';search.dispatchEvent(new t.window.Event('input',{bubbles:true}));
+  await t.wait();
+  assert.equal(d.querySelector('#results-count').textContent,'1 event found');
+  assert.match(t.loc.search,/q=BLAK/);
+  assert.equal(d.querySelectorAll('.event-map').length,1);
+  assert.equal(t.link('.calendar-card .card-actions a').defaultPrevented,true);
+  await t.wait();keep();
+  assert.match(t.loc.pathname,/blak-festival-malaysia-2027/);
+  assert.match(d.title,/BLAK Festival Malaysia/);
+  assert.match(d.querySelector('link[rel=canonical]').getAttribute('href'),/blak-festival-malaysia-2027/);
+  assert.equal(d.querySelector('.detail-art .map-location-label').textContent,'Genting Highlands');
+  assert.equal(t.stats.intervals.size,0);
+  const external=d.querySelector('.detail-links a[target=_blank]');
+  if(external){const ev=new t.window.Event('click',{bubbles:true,cancelable:true});external.dispatchEvent(ev);assert.equal(ev.defaultPrevented,false);}
+  t.history.back();await t.wait();keep();
+  assert.equal(t.loc.pathname,'/V2/events/');
+  assert.equal(d.querySelector('#results-count').textContent,'1 event found');
+  assert.equal(d.querySelectorAll('.event-map').length,1);
+  assert.equal(t.stats.intervals.size,1);
+  t.history.forward();await t.wait();keep();assert.match(t.loc.pathname,/blak-festival-malaysia-2027/);
+  t.link('.main-navigation a');await t.wait();keep();
+  assert.equal(t.loc.pathname,'/V2/');
+  assert.equal(d.querySelectorAll('.station-card').length,stations.length);
+  assert.equal(d.querySelector('.station-card.active .station-play-button').textContent,'Pause');
+  assert.equal(t.stats.intervals.size,0);
+  t.link('.footer-links a[href$="privacy.html"]');await t.wait();keep();
+  assert.match(t.loc.pathname,/privacy/);
+  assert.match(d.title,/Privacy/);
+  assert.equal(d.body.className,'privacy-body');
+  t.link('.privacy-back');await t.wait();keep();assert.equal(t.loc.pathname,'/V2/');
+  // Same-route navigation and anchor navigation should not start a new document.
+  const brand=d.querySelector('.brand');brand.setAttribute('href',locHref(t));
+  assert.equal(t.link('.brand').defaultPrevented,true);keep();
+  assert.equal(t.stats.scripts.filter(s=>s==='V2/events/calendar.js').length,1);
+  assert.equal(t.stats.scripts.filter(s=>s==='V2/events/maps.js').length,1);
+
+  const direct=await setup('/V2/events/airbeat-one-2027-de/'), still=await startPlaying(direct);
+  direct.link('.detail-back');await direct.wait();still();
+  assert.equal(direct.loc.pathname,'/V2/events/');
+  direct.link('.main-navigation a');await direct.wait();still();assert.equal(direct.loc.pathname,'/V2/');
+  const priv=await setup('/V2/privacy.html');assert.ok(priv.document.getElementById('radio-player'));
+  assert.ok(priv.ctx.HarderBPMRadio.getStations().length);
+  assert.equal(priv.stats.play,0);
+  assert.ok(priv.ctx.HarderBPMRadio.selectWithoutPlayback(stations[0]));
+  assert.equal(priv.stats.play,0);
+  assert.equal(priv.document.getElementById('player-state').textContent,'Ready to play');
+  console.log('PASS: persistent audio/selection across home, filtered events, detail, history back/forward, privacy; direct event and privacy entry, same-route navigation, no external audio.');
+})().catch(err=>{console.error(err);process.exitCode=1;});
+function locHref(t){return t.loc.href;}

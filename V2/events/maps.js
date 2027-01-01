@@ -1,7 +1,6 @@
 /* V2 event maps: local, privacy-friendly, progressive enhancement. */
 (() => {
-  if (globalThis.HarderBPMEventMapsLoaded) return;
-  globalThis.HarderBPMEventMapsLoaded = true;
+  if (globalThis.HarderBPMEventMaps) return;
   const src = document.currentScript?.src;
   if (!src) return;
   const base = new URL('./', src);
@@ -62,24 +61,32 @@
     if (!response.ok) throw Error('Map data unavailable');
     return response.json();
   }
+  let mountedMain = null, version = 0, observer = null;
+  let mapsLoad = null, eventLoad = null, events = null;
+  function unmount() {
+    version++;
+    observer?.disconnect(); observer = null; mountedMain = null;
+  }
   async function enhance() {
-    // All map data and marker artwork are served on HarderBPM, no external map API or visitor tracking.
     const main = document.querySelector('main');
-    if (!main) return;
+    if (!main?.querySelector('.card-art, #event-filters') || main === mountedMain) return;
+    unmount(); mountedMain = main;
+    const token = version;
+    const current = () => token === version && mountedMain === main;
     try {
-      const maps = await load(new URL('maps/map-data.json',base).href);
-      if (!maps || maps.version !== 1) return;
-      // Existing generated pages use event IDs. Newly generated pages carry the country/city attributes.
-      let events = null, eventLoad = null;
+      if(!mapsLoad) mapsLoad = load(new URL('maps/map-data.json',base).href).catch(error=>{mapsLoad=null;throw error;});
+      const maps = await mapsLoad;
+      if (!current() || !maps || maps.version !== 1) return;
       let pending = false;
       async function decorate() {
         pending = false;
+        if(!current())return;
         const tiles = [...main.querySelectorAll('.card-art')].filter(tile=>!tile.querySelector('img')&&!tile.classList.contains('has-event-map'));
         if (!tiles.length) return;
         if (tiles.some(tile=>!tile.dataset.mapCountry) && !events) {
-          if (!eventLoad) eventLoad = load(new URL('events.json',base).href);
+          if (!eventLoad) eventLoad = load(new URL('events.json',base).href).catch(error=>{eventLoad=null;throw error;});
           const records = await eventLoad;
-          if (!Array.isArray(records)) return;
+          if (!Array.isArray(records) || !current()) return;
           events = new Map(records.map(event=>[event.id,event]));
         }
         let rendered = 0;
@@ -87,7 +94,7 @@
           const event = tile.dataset.mapCountry ? {country:tile.dataset.mapCountry,city:tile.dataset.mapCity} : events?.get(eventId(tile));
           if (renderTile(tile,event,maps)) rendered++;
         }
-        if (rendered && !document.querySelector('.map-attribution')) {
+        if (rendered && !main.querySelector('.map-attribution')) {
           const note = html('p','map-attribution','Maps: ');
           const a = html('a','','Natural Earth');a.href='https://www.naturalearthdata.com/';a.rel='noopener';
           const b = html('a','','GeoNames (CC BY 4.0)');b.href='https://www.geonames.org/';b.rel='noopener';
@@ -96,21 +103,21 @@
         }
       }
       function schedule() {
-        if (pending) return;
+        if (pending || !current()) return;
         pending = true;
         queueMicrotask(() => {void decorate().catch(()=>{pending=false;});});
       }
-      // Calendar filters detach/reinsert cards; late-added cards need the same enhancement.
-      // Only unenhanced tiles are visited, so the observer's own additions cannot loop.
       if (typeof MutationObserver === 'function') {
-        const observer = new MutationObserver(schedule);
+        observer = new MutationObserver(schedule);
         observer.observe(main,{childList:true,subtree:true});
       }
       schedule();
     } catch (error) {
-      // If local data could not be loaded, retain the original card artwork.
+      // If local data could not be loaded, retain original artwork and permit retry.
+      if(current())unmount();
     }
   }
+  globalThis.HarderBPMEventMaps = {mount:enhance,unmount};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',enhance,{once:true});
   else void enhance();
 })();

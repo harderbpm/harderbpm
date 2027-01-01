@@ -55,3 +55,23 @@ untouched.
 5. Before publication, create a separate production database and binding only
    after approval, verify retention (recommended 90 days), monitor abuse, and
    update the privacy notice. A periodic report summary can be added later.
+
+## Continuous radio navigation
+
+V2 keeps one radio controller and the actual live audio element mounted for normal internal links
+between home, event overview/results, event details and privacy. The page header, main content,
+footer, title and page metadata update without reloading the document. Back/forward uses browser
+history and restores filters from the URL; maps and page handlers are re-mounted without starting
+a new stream. Original static URLs and normal hrefs remain crawlable and usable without JS. External
+links, modified clicks, browser reloads and opening a separate tab intentionally keep normal browser
+behavior; a full document reload or external navigation cannot preserve a live radio connection.
+
+The player only starts a stream after an explicit visitor action (station tile, native station
+selection or Play). The shared controller exposes `HarderBPMRadio.onReady`, `getStations`,
+`getSelected`, `onSelectionChange`, and `selectWithoutPlayback` for the optional local
+last-station module. Page navigation never calls the latter or starts playback.
+
+Tests: existing `V2/tests/dom-smoke.cjs`, `V2/tests/station-picker-dom.cjs`,
+`V2/events/maps/test.cjs` and `V2/tests/persistent-navigation-dom.cjs` with linkedom in NODE_PATH;
+the mobile/desktop `V2/tests/persistent-navigation-ui.py` requires Playwright and a browser.
+All tests stub audio and avoid fetching actual radio content.

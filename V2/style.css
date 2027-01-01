@@ -969,3 +969,10 @@ body:has(.radio-player.has-station-picker .station-report:not(:disabled)) {
   .station-picker[open] { overflow-y:auto; }
   .station-picker-grid { overflow:visible; flex:none; }
 }
+
+/* Radio shell remains across all V2 routes (including privacy). */
+body:has(.radio-player) {padding-bottom:var(--picker-bar-height,var(--player-height));}
+.radio-player .radio-select {width:100%; min-width:0; max-width:320px; border:1px solid #666; background:#191919; color:#fff; padding:6px 8px; border-radius:4px; font:inherit; font-size:.8rem;}
+.radio-player [hidden] {display:none!important;}
+.navigation-notice {position:fixed; z-index:200; top:12px; left:50%; transform:translateX(-50%); width:min(440px,calc(100% - 24px)); padding:12px 16px; border:1px solid var(--yellow); background:#171717;color:#fff; border-radius:6px; box-shadow:0 6px 25px #000b;}
+.navigation-notice[hidden] {display:none;}

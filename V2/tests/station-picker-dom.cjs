@@ -14,7 +14,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 async function setup(relative) {
   const {window, document} = parseHTML(source(relative));
   const stats = {play:0, pause:0, calls:[], failNext:false};
-  const audioProto = Object.getPrototypeOf(document.getElementById('audio-player'));
+  const audioProto = Object.getPrototypeOf(document.createElement('audio'));
   audioProto.load = function() {};
   audioProto.pause = function() { stats.pause++; };
   audioProto.play = function() {
@@ -50,6 +50,7 @@ async function setup(relative) {
       append(node);
       if (node.tagName === 'SCRIPT') {
         if(node.src.endsWith('/station-picker.js')) vm.runInContext(source('station-picker.js'),ctx);
+        if(node.src.endsWith('/app.js')) vm.runInContext(source('app.js'),ctx);
         setImmediate(()=>node.onload());
       }
     };
@@ -57,7 +58,7 @@ async function setup(relative) {
   const ctx=vm.createContext(globals);
   if (!select) vm.runInContext(source('station-picker.js'),ctx);
   vm.runInContext(source(select?'events/radio.js':'app.js'),ctx);
-  await settle();await settle();
+  for(let i=0;i<6;i++)await settle();
   return {document,window,stats};
 }
 
@@ -135,5 +136,5 @@ async function test(relative){
 }
 
 (async () => {
-  for(const name of ['index.html','events/index.html','events/airbeat-one-2027-de/index.html'])await test(name);
+  for(const name of ['index.html','events/index.html','events/airbeat-one-2027-de/index.html','privacy.html'])await test(name);
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -1,225 +1,356 @@
-// HarderBPM V2 only. The main homepage uses its own app.js.
-const byId = id => document.getElementById(id);
-const list = byId("station-list");
-const menuButton = byId("mobile-menu-button");
-const navigation = byId("main-navigation");
-const playerButton = byId("player-button");
-const volume = byId("volume-slider");
-const filterBar = byId("station-filter");
-const statusEndpoint = "https://harderbpm-stream-status.robbertinlog.workers.dev";
-let stations = [];
-let monitor = new Map();
-let filter = "";
-let selected = null;
-let active = null;
-let state = "idle";
-let picker = null;
-
-function setMenu(open) {
-  navigation.classList.toggle("open", open);
-  menuButton.setAttribute("aria-expanded", String(open));
-  menuButton.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-}
-menuButton.addEventListener("click", () => setMenu(menuButton.getAttribute("aria-expanded") !== "true"));
-navigation.querySelectorAll("a").forEach(link => link.addEventListener("click", () => setMenu(false)));
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") {
-    setMenu(false);
-    menuButton.focus();
-  }
-});
-
-const textElement = (tag, cls, value) => {
-  const element = document.createElement(tag);
-  if (cls) element.className = cls;
-  element.textContent = value;
-  return element;
-};
-const stationStatus = station => monitor.get(station.name) || "unknown";
-const isActive = () => state === "playing" || state === "connecting" || state === "buffering";
-
-function refreshButtons() {
-  list.querySelectorAll(".station-card").forEach(card => {
-    const station = stations[Number(card.dataset.index)];
-    const current = station === selected;
-    card.classList.toggle("active", current);
-    const button = card.querySelector("button");
-    const stop = current && isActive();
-    button.textContent = stop ? "Pause" : stationStatus(station) === "offline" ? "Try anyway" : "Listen live";
-    button.setAttribute("aria-label", (stop ? "Pause " : "Listen to ") + station.name);
-  });
-  picker?.setSelected(selected);
-  playerButton.disabled = !selected;
-  const report = byId("player-report");
-  report.disabled = !selected;
-  report.dataset.reportStation = selected?.name || "";
-  playerButton.textContent = isActive() ? "❚❚" : "▶";
-  playerButton.setAttribute("aria-label", isActive() ? "Pause radio" : "Play radio");
-}
-
-function updatePlayer(nextState, message) {
-  state = nextState;
-  byId("player-state").textContent = message;
-  refreshButtons();
-}
-
-function renderStations() {
-  list.replaceChildren();
-  const shown = stations.filter(station => !filter || station.genre === filter);
-  filterBar.hidden = !filter;
-  byId("station-filter-label").textContent = filter ? filter + " · " + shown.length + " stations" : "";
-  if (!shown.length) {
-    list.append(textElement("p", "", "No stations in this genre yet."));
-    return;
-  }
-  for (const station of shown) {
-    const card = document.createElement("article");
-    card.className = "station-card";
-    card.dataset.index = String(stations.indexOf(station));
-    const status = stationStatus(station);
-    const button = textElement("button", "station-play-button", "Listen live");
-    button.type = "button";
-    button.addEventListener("click", () => toggleStation(station));
-    const report = textElement("button", "station-report", "⚑ Report a problem");
-    report.type = "button";
-    report.dataset.reportStation = station.name;
-    card.append(
-      textElement("div", "station-initials", station.shortName || "BPM"),
-      textElement("h3", "", station.name),
-      textElement("p", "station-genre", station.genre),
-      textElement("p", "station-status " + status, "Monitor: " + status),
-      button, report
-    );
-    list.append(card);
-  }
-  refreshButtons();
-}
-
-document.querySelectorAll("[data-genre]").forEach(link => {
-  link.addEventListener("click", () => {
-    filter = link.dataset.genre;
-    renderStations();
-  });
-});
-byId("clear-filter").addEventListener("click", () => {
-  filter = "";
-  renderStations();
-});
-document.querySelector(".primary-button").addEventListener("click", () => {
-  filter = "";
-  renderStations();
-});
-
-function disposeAudio() {
-  if (!active) return;
-  const previous = active;
-  active = null;
-  previous.controller.abort();
-  clearTimeout(previous.timer);
-  previous.element.pause();
-  previous.element.removeAttribute("src");
-  previous.element.load();
-}
-
-function setSelectedStation(station) {
-  selected = station;
-  byId("player-station-name").textContent = station.name;
-  byId("player-station-genre").textContent = station.genre;
-  byId("player-artwork").textContent = station.shortName || "BPM";
-}
-
-function chooseStation(station) {
-  // A tile click is the user's explicit playback gesture. Keep an active
-  // selection running; selecting a paused or failed station starts it again.
-  if (station === selected && isActive()) return;
-  startStation(station);
-}
-
-function startStation(station) {
-  disposeAudio();
-  setSelectedStation(station);
-  // A fresh element per attempt isolates delayed events from previous stations.
-  const previous = byId("audio-player");
-  const element = previous.cloneNode(false);
-  element.removeAttribute("src");
-  element.preload = "none";
-  element.volume = Number(volume.value);
-  element.muted = false;
-  previous.replaceWith(element);
-  const attempt = { element, controller: new AbortController(), timer: null };
-  active = attempt;
-  const current = () => active === attempt;
-  const on = (event, fn) => element.addEventListener(event, () => {
-    if (current()) fn();
-  }, { signal: attempt.controller.signal });
-  const fail = () => {
-    if (!current()) return;
-    disposeAudio();
-    updatePlayer("error", "Could not start stream. Try again.");
+/* V2 shared radio shell. The player and audio node stay mounted across internal navigation. */
+(() => {
+  if (globalThis.HarderBPMRadio) return;
+  const byId = id => document.getElementById(id);
+  const textElement = (tag, cls, value) => {
+    const node = document.createElement(tag); if (cls) node.className = cls;
+    if (value !== undefined) node.textContent = value; return node;
   };
-  on("playing", () => {
-    clearTimeout(attempt.timer);
-    updatePlayer("playing", "Playing on this device");
-  });
-  on("waiting", () => updatePlayer("buffering", "Buffering…"));
-  on("stalled", () => updatePlayer("buffering", "Waiting for stream…"));
-  on("error", fail);
-  on("ended", () => { disposeAudio(); updatePlayer("paused", "Stream ended"); });
-  updatePlayer("connecting", "Connecting…");
-  attempt.timer = setTimeout(fail, 15000);
-  // Only initiate a stream in response to an explicit tile or Play click.
-  try {
-    element.src = station.stream;
-    Promise.resolve(element.play()).catch(fail);
-  } catch {
-    fail();
+  // Privacy is also a valid direct-entry page. Create its player without touching page content.
+  if (!byId('radio-player')) {
+    const shell = textElement('div','radio-player');
+    shell.id = 'radio-player';
+    shell.innerHTML = '<div class="player-container"><div class="player-station"><div class="player-artwork" id="player-artwork">BPM</div><div class="player-station-info" aria-live="polite"><span class="player-label">RADIO PLAYER</span><strong id="player-station-name">Select a station</strong><span id="player-station-genre">HarderBPM Radio</span><span id="player-state">Choose a station to listen</span></div></div><div class="player-controls"><button id="player-button" class="player-play-button" type="button" aria-label="Play radio" disabled>▶</button></div><div class="player-volume"><label for="volume-slider">Volume</label><input id="volume-slider" type="range" min="0" max="1" step=".01" value=".5"></div></div>';
+    document.body.append(shell);
   }
-}
-
-function toggleStation(station) {
-  if (station === selected && isActive()) {
-    disposeAudio();
-    updatePlayer("paused", "Paused");
-  } else {
+  if (!byId('audio-player')) {
+    const audio = textElement('audio'); audio.id = 'audio-player'; audio.preload = 'none'; document.body.append(audio);
+  }
+  const player = byId('radio-player'), playerButton = byId('player-button'), volume = byId('volume-slider');
+  const playerState = byId('player-state'), playerInfo = player.querySelector('.player-station-info');
+  let select = byId('radio-select'), title = byId('player-station-name'), genre = byId('player-station-genre'), report = byId('player-report');
+  if (!select) {
+    select = textElement('select', 'radio-select');
+    select.id = 'radio-select'; select.setAttribute('aria-label','Radio station');
+    const option = textElement('option','', 'Select a station'); option.value = ''; select.append(option);
+    select.disabled = true; playerState.before(select);
+  }
+  if (!title) {title = textElement('strong','', 'Select a station'); title.id = 'player-station-name'; select.before(title);}
+  if (!genre) {genre = textElement('span','', 'HarderBPM Radio'); genre.id = 'player-station-genre'; select.before(genre);}
+  if (!report) {report = textElement('button','station-report','⚑ Report a problem'); report.id = 'player-report'; report.type='button'; report.disabled=true; report.dataset.reportStation=''; playerInfo.append(report);}
+  const label = player.querySelector('.player-label');
+  if (label?.tagName === 'LABEL') {
+    const span = textElement('span','player-label',label.textContent); label.replaceWith(span);
+  }
+  const statusEndpoint = 'https://harderbpm-stream-status.robbertinlog.workers.dev';
+  let stations = [], monitor = new Map(), filter = '', selected = null, active = null, state = 'idle', picker = null;
+  let ready = false, stationsFailed = false;
+  const readyCallbacks = new Set(), selectionCallbacks = new Set();
+  const notify = (callbacks, value) => callbacks.forEach(callback => {
+    try { callback(value); } catch (error) { console.error('HarderBPM callback failed',error); }
+  });
+  const api = {
+    getSelected: () => selected,
+    getStations: () => stations.slice(),
+    onSelectionChange(callback) {selectionCallbacks.add(callback); return () => selectionCallbacks.delete(callback);},
+    onReady(callback) { if (ready) callback(api); else readyCallbacks.add(callback); return () => readyCallbacks.delete(callback); },
+    selectWithoutPlayback(station) {
+      // Only a valid catalog entry may be restored, and never replace a listener's playing station.
+      if (isActive()) return false;
+      const desired = stations.find(item => item.name === (typeof station === 'string' ? station : station?.name));
+      if (!desired) return false;
+      setSelectedStation(desired); updatePlayer('idle','Ready to play'); return true;
+    }
+  };
+  globalThis.HarderBPMRadio = api;
+  function setMenu(open) {
+    const button = byId('mobile-menu-button'), nav = byId('main-navigation');
+    if (!button || !nav) return;
+    nav.classList.toggle('open', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  // Delegated listeners are installed once and work with the current page's DOM.
+  document.addEventListener('keydown', event => {
+    const button = byId('mobile-menu-button');
+    if (event.key === 'Escape' && button?.getAttribute('aria-expanded') === 'true') {setMenu(false); button.focus();}
+  });
+  function mountPage() {
+    const menuButton = byId('mobile-menu-button'), navigation = byId('main-navigation');
+    menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+    navigation?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
+    filter = '';
+    document.querySelectorAll('[data-genre]').forEach(link => {
+      link.addEventListener('click', () => { filter = link.dataset.genre; renderStations(); });
+    });
+    byId('clear-filter')?.addEventListener('click', () => {filter = ''; renderStations();});
+    document.querySelector('.primary-button')?.addEventListener('click', () => {filter = ''; renderStations();});
+    const oldLink = document.querySelector('.calendar-footer a[href$="privacy.html"]');
+    if (oldLink && typeof location !== 'undefined') oldLink.href = new URL('/V2/privacy.html', location.href).href;
+    player.classList.toggle('calendar-player', !!document.querySelector('.calendar-footer'));
+    if (ready || stationsFailed) renderStations();
+    refreshButtons();
+  }
+  const stationStatus = station => monitor.get(station.name) || 'unknown';
+  const isActive = () => ['playing','connecting','buffering'].includes(state);
+  function refreshButtons() {
+    document.querySelectorAll('#station-list .station-card').forEach(card => {
+      const station = stations[Number(card.dataset.index)];
+      if (!station) return;
+      const current = station === selected; card.classList.toggle('active', current);
+      const button = card.querySelector('button'), stop = current && isActive();
+      button.textContent = stop ? 'Pause' : stationStatus(station) === 'offline' ? 'Try anyway' : 'Listen live';
+      button.setAttribute('aria-label', (stop ? 'Pause ' : 'Listen to ') + station.name);
+    });
+    picker?.setSelected(selected);
+    playerButton.disabled = !selected;
+    report.disabled = !selected; report.dataset.reportStation = selected?.name || '';
+    playerButton.textContent = isActive() ? '❚❚' : '▶';
+    playerButton.setAttribute('aria-label', isActive() ? 'Pause radio' : 'Play radio');
+  }
+  function updatePlayer(nextState, message) {state = nextState; playerState.textContent = message; refreshButtons();}
+  function renderStations() {
+    const list = byId('station-list'), filterBar = byId('station-filter');
+    if (!list) return;
+    list.replaceChildren();
+    if (stationsFailed) {list.append(textElement('p','','Radio stations could not be loaded. Please reload to try again.'));return;}
+    const shown = stations.filter(station => !filter || station.genre === filter);
+    if (filterBar) filterBar.hidden = !filter;
+    const filterLabel = byId('station-filter-label');
+    if (filterLabel) filterLabel.textContent = filter ? filter + ' · ' + shown.length + ' stations' : '';
+    if (!shown.length) {list.append(textElement('p','','No stations in this genre yet.'));return;}
+    for (const station of shown) {
+      const card = textElement('article','station-card'); card.dataset.index = String(stations.indexOf(station));
+      const button = textElement('button','station-play-button','Listen live'); button.type = 'button';
+      button.addEventListener('click', () => toggleStation(station));
+      const problem = textElement('button','station-report','⚑ Report a problem'); problem.type = 'button'; problem.dataset.reportStation = station.name;
+      const status = stationStatus(station);
+      card.append(textElement('div','station-initials',station.shortName || 'BPM'),textElement('h3','',station.name),
+        textElement('p','station-genre',station.genre),textElement('p','station-status ' + status,'Monitor: ' + status),button,problem);
+      list.append(card);
+    }
+    refreshButtons();
+  }
+  function disposeAudio() {
+    if (!active) return;
+    const previous = active; active = null;
+    previous.controller.abort(); clearTimeout(previous.timer);
+    previous.element.pause(); previous.element.removeAttribute('src'); previous.element.load();
+  }
+  function setSelectedStation(station) {
+    const changed = selected !== station;
+    selected = station;
+    title.textContent = station?.name || 'Select a station';
+    genre.textContent = station?.genre || 'HarderBPM Radio';
+    byId('player-artwork').textContent = station?.shortName || 'BPM';
+    select.value = station ? String(stations.indexOf(station)) : '';
+    if (changed) notify(selectionCallbacks, station);
+  }
+  function chooseStation(station) {
+    if (station === selected && isActive()) return;
+    if (!station) {disposeAudio(); setSelectedStation(null); updatePlayer('idle','Choose a station'); return;}
     startStation(station);
   }
-}
-playerButton.addEventListener("click", () => { if (selected) toggleStation(selected); });
-volume.addEventListener("input", () => { if (active) active.element.volume = Number(volume.value); });
-
-async function loadMonitor() {
-  try {
-    const response = await fetch(statusEndpoint, { signal: AbortSignal.timeout(6000), cache: "no-store" });
-    if (!response.ok) throw new Error("Status unavailable");
-    const data = await response.json();
-    if (!Array.isArray(data.stations)) throw new Error("Invalid status data");
-    monitor = new Map(data.stations.filter(item =>
-      typeof item.station === "string" && ["online","unstable","offline"].includes(item.status)
-    ).map(item => [item.station, item.status]));
-    // Do not block a visitor's manual playback attempt based on the monitor.
-    renderStations();
-    picker?.refreshStatus();
-  } catch {
-    // Unknown is deliberately different from offline or online.
+  function startStation(station) {
+    disposeAudio(); setSelectedStation(station);
+    // New audio node only for an intentional station change/retry, never page navigation.
+    const previous = byId('audio-player'), element = previous.cloneNode(false);
+    element.removeAttribute('src'); element.preload = 'none'; element.volume = Number(volume.value); element.muted = false;
+    previous.replaceWith(element);
+    const attempt = {element, controller:new AbortController(), timer:null}; active = attempt;
+    const current = () => active === attempt;
+    const on = (event, fn) => element.addEventListener(event, () => {if(current()) fn();},{signal:attempt.controller.signal});
+    const fail = () => {if (!current()) return; disposeAudio(); updatePlayer('error','Could not start stream. Try again.');};
+    on('playing', () => {clearTimeout(attempt.timer);updatePlayer('playing','Playing on this device');});
+    on('waiting', () => updatePlayer('buffering','Buffering…'));
+    on('stalled', () => updatePlayer('buffering','Waiting for stream…'));
+    on('error', fail);
+    on('ended', () => {disposeAudio();updatePlayer('paused','Stream ended');});
+    updatePlayer('connecting','Connecting…');
+    attempt.timer = setTimeout(fail,15000);
+    try {element.src = station.stream; Promise.resolve(element.play()).catch(fail);} catch {fail();}
   }
-}
-
-async function init() {
-  try {
-    const response = await fetch("../stations.json");
-    if (!response.ok) throw new Error("Station list unavailable");
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error("Invalid station list");
-    stations = data.filter(s => s && typeof s.name === "string" &&
-      typeof s.genre === "string" && typeof s.stream === "string" &&
-      s.stream.startsWith("https://"));
-    renderStations();
-    picker = globalThis.HarderBPMStationPicker?.createPicker({
-      stations, selected, onChoose: chooseStation, statusFor: stationStatus
-    }) || null;
-    void loadMonitor();
-  } catch {
-    list.replaceChildren(textElement("p", "", "Radio stations could not be loaded. Please reload to try again."));
+  function toggleStation(station) {
+    if (station === selected && isActive()) {disposeAudio();updatePlayer('paused','Paused');}
+    else startStation(station);
   }
-}
-void init();
+  playerButton.addEventListener('click', () => {if(selected) toggleStation(selected);});
+  volume.addEventListener('input', () => {if(active) active.element.volume = Number(volume.value);});
+  select.addEventListener('change', () => chooseStation(select.value === '' ? null : stations[Number(select.value)] || null));
+  async function loadMonitor() {
+    try {
+      const response = await fetch(statusEndpoint,{signal:AbortSignal.timeout(6000),cache:'no-store'});
+      if (!response.ok) return;
+      const data = await response.json(); if (!Array.isArray(data.stations)) return;
+      monitor = new Map(data.stations.filter(item => typeof item.station === 'string' && ['online','unstable','offline'].includes(item.status)).map(item=>[item.station,item.status]));
+      renderStations(); picker?.refreshStatus();
+    } catch { /* Leave status unknown. Playback is not gated by monitor status. */ }
+  }
+  async function init() {
+    try {
+      const response = await fetch('/stations.json');
+      if(!response.ok) throw Error('Station list unavailable');
+      const data = await response.json(); if(!Array.isArray(data)) throw Error('Invalid station list');
+      stations = data.filter(s=>s && typeof s.name==='string' && typeof s.genre==='string' && typeof s.stream==='string' && s.stream.startsWith('https://'));
+      for(const [i,station] of stations.entries()) {const option=textElement('option','',station.name);option.value=String(i);select.append(option);}
+      select.disabled = !stations.length;
+      picker = globalThis.HarderBPMStationPicker?.createPicker({stations,selected,onChoose:chooseStation,statusFor:stationStatus}) || null;
+      select.hidden = !!picker; title.hidden = !picker; genre.hidden = !picker;
+      ready = true; updatePlayer('idle',stations.length?'Choose a station':'No radio stations available');renderStations();
+      notify(readyCallbacks,api);readyCallbacks.clear();
+      void loadMonitor();
+    } catch {stationsFailed=true;updatePlayer('error','Station list unavailable');renderStations();}
+  }
+
+  // Partial navigation progressively enhances normal static hrefs; only page regions are replaced.
+  // Never clone, move, replace, pause or call play on the persistent player when navigating.
+  function enableNavigation() {
+    if (typeof location === 'undefined' || typeof history === 'undefined' || typeof DOMParser !== 'function' || typeof addEventListener !== 'function') return;
+    const origin = location.origin;
+    const allowed = u => u.origin === origin && /^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|events(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname);
+    if(!allowed(new URL(location.href))) return;
+    let displayedURL = new URL(location.href), request = null, serial = 0, scrollTimer = null;
+    const notice = textElement('p','navigation-notice'); notice.hidden = true; notice.setAttribute('role','status');
+    document.body.append(notice);
+    function saveScroll() {
+      if (displayedURL.pathname !== location.pathname || displayedURL.search !== location.search) return;
+      try {history.replaceState({...history.state,harderBPM:true,scrollX:globalThis.scrollX||0,scrollY:globalThis.scrollY||0},'',location.href);} catch {}
+    }
+    try {history.scrollRestoration='manual';saveScroll();} catch {}
+    addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(saveScroll,120);},{passive:true});
+    addEventListener('hashchange',()=> {if(displayedURL.pathname===location.pathname && displayedURL.search===location.search) {displayedURL=new URL(location.href);saveScroll();}});
+    document.addEventListener('harderbpm:routechange',()=>{displayedURL=new URL(location.href);saveScroll();});
+    const absolute = (value,base) => {try{return new URL(value,base).href;}catch{return value;}};
+    // Relative asset URLs on the initial document must keep their original base after pushState.
+    for(const node of document.querySelectorAll('link[href]')) node.setAttribute('href',absolute(node.getAttribute('href'),displayedURL));
+    const css = new Map([...document.querySelectorAll('link[rel="stylesheet"]')].map(link=>[link.href,Promise.resolve()]));
+    function loadCSS(doc,target) {
+      const wanted=[...doc.querySelectorAll('link[rel="stylesheet"][href]')].map(link=>absolute(link.getAttribute('href'),target));
+      return Promise.all(wanted.filter(href=>new URL(href).origin===origin).map(href=>{
+        if (!css.has(href)) css.set(href,new Promise(resolve=>{
+          const link=document.createElement('link');link.rel='stylesheet';link.href=href;
+          link.onload=resolve; link.onerror=resolve;
+          document.head.append(link);setTimeout(resolve,3000);
+        }));
+        return css.get(href);
+      }));
+    }
+    const scripts=new Map();
+    function loadScript(path) {
+      if(scripts.has(path))return scripts.get(path);
+      const promise=new Promise(resolve=>{
+        const script=document.createElement('script');script.src=new URL(path,origin).href;script.onload=()=>resolve(true);script.onerror=()=>resolve(false);
+        document.head.append(script);
+      });scripts.set(path,promise);return promise;
+    }
+    // Preference is a separate, optional local module; no third-party tracking.
+    void loadScript('/V2/radio-preference.js');
+    function mountFeatures() {
+      const pageMain=document.querySelector('main');
+      if(pageMain?.querySelector('#event-filters')) {
+        if(globalThis.HarderBPMCalendar) globalThis.HarderBPMCalendar.mount();
+        else void loadScript('/V2/events/calendar.js').then(()=>globalThis.HarderBPMCalendar?.mount());
+      }
+      if(pageMain?.querySelector('.card-art, #event-filters')) {
+        if(globalThis.HarderBPMEventMaps) globalThis.HarderBPMEventMaps.mount();
+        else void loadScript('/V2/events/maps.js').then(()=>globalThis.HarderBPMEventMaps?.mount());
+      }
+    }
+    function prepare(doc,target) {
+      const pieces=['header','main','footer'].map(tag=>{
+        const source=doc.querySelector(tag);if(!source)throw Error('Missing page region');
+        for(const node of source.querySelectorAll('script')) node.remove();
+        for(const node of source.querySelectorAll('[href],[src]')) for(const attr of ['href','src']) {
+          if(node.hasAttribute(attr)) node.setAttribute(attr,absolute(node.getAttribute(attr),target));
+        }
+        // Older event pages still link to the legacy privacy policy until regenerated.
+        const old=source.querySelector('.calendar-footer a[href$="/privacy.html"]');
+        if(old) old.href=new URL('/V2/privacy.html',target).href;
+        return [tag,document.importNode(source,true)];
+      });
+      return pieces;
+    }
+    function metadata(doc,target) {
+      document.title=doc.title;
+      for(const selector of ['meta[name="description"]','meta[name="robots"]','link[rel="canonical"]','script[type="application/ld+json"]']) {
+        document.head.querySelectorAll(selector).forEach(n=>n.remove());
+        for(const node of doc.head.querySelectorAll(selector)) {
+          const clone=document.importNode(node,true);
+          if(clone.hasAttribute('href')) clone.setAttribute('href',absolute(clone.getAttribute('href'),target));
+          document.head.append(clone);
+        }
+      }
+    }
+    function moveTo(target,fromHistory,position) {
+      const move=()=>{
+        if(fromHistory && position && Number.isFinite(position.scrollY)) {globalThis.scrollTo?.(position.scrollX||0,position.scrollY);return;}
+        let anchor;
+        if(target.hash) {try{anchor=byId(decodeURIComponent(target.hash.slice(1)));}catch{}}
+        if(anchor){anchor.scrollIntoView?.();return;}
+        globalThis.scrollTo?.(0,0);
+        if(!fromHistory){const main=document.querySelector('main');if(main){main.setAttribute('tabindex','-1');main.focus?.({preventScroll:true});}}
+      };
+      if(typeof requestAnimationFrame==='function')requestAnimationFrame(move);else move();
+    }
+    async function navigate(url,{fromHistory=false,position=null}={}) {
+      const token=++serial;
+      request?.abort();request=new AbortController();
+      notice.hidden=true;
+      try {
+        const response=await fetch(url.href,{signal:request.signal,headers:{Accept:'text/html'}});
+        if(!response.ok)throw Error('Page unavailable');
+        const target=new URL(response.url||url.href);
+        if(!allowed(target))throw Error('Unexpected page redirect');
+        target.hash=url.hash; // fetch strips the fragment
+        if(!target.search && url.search)target.search=url.search;
+        const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+        const expected = /^\/V2\/privacy/.test(target.pathname) ? '.privacy-page'
+          : /^\/V2\/events(?:\/?|\/index\.html)$/.test(target.pathname) ? '#event-filters'
+          : /^\/V2\/events\//.test(target.pathname) ? '.event-detail' : '#page-content';
+        if(!doc.title || !doc.querySelector(expected)) throw Error('Unexpected page document');
+        const pieces=prepare(doc,target);
+        await loadCSS(doc,target);
+        if(token!==serial)return;
+        // Only now mutate the route. An unsuccessful click keeps the page and audio intact.
+        clearTimeout(scrollTimer);
+        globalThis.HarderBPMCalendar?.unmount();
+        globalThis.HarderBPMEventMaps?.unmount();
+        if(!fromHistory) {
+          saveScroll();history.pushState({harderBPM:true,scrollX:0,scrollY:0},'',target.href);
+        } else if(target.href!==location.href) {
+          history.replaceState(position||{},'',target.href);
+        }
+        displayedURL=new URL(location.href);
+        for(const [tag,node] of pieces) document.querySelector(tag)?.replaceWith(node);
+        document.body.className=doc.body.className;
+        metadata(doc,target);
+        mountPage(); mountFeatures();
+        request=null;
+        moveTo(target,fromHistory,position);
+      } catch(error) {
+        if(token!==serial || error.name==='AbortError')return;
+        if(fromHistory)try{history.replaceState({harderBPM:true},'',displayedURL.href);}catch{}
+        request=null;
+        notice.textContent='This page could not be loaded. Please try the link again. Your radio stays connected.';
+        notice.hidden=false;
+      }
+    }
+    document.addEventListener('click',event=>{
+      if(event.defaultPrevented || (event.button!=null && event.button!==0) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+      const link=event.target.closest?.('a[href]');
+      if(!link || (link.target && link.target!=='_self') || link.hasAttribute('download'))return;
+      let url;try{url=new URL(link.getAttribute('href'),location.href);}catch{return;}
+      if(!allowed(url))return;
+      if(url.pathname===location.pathname && url.search===location.search) {
+        // Anchor jumps stay native and never touch audio.
+        if(request){++serial;request.abort();request=null;}
+        displayedURL=new URL(location.href);saveScroll();
+        if(url.href===location.href || !url.hash){
+          event.preventDefault();
+          if(url.href!==location.href){history.pushState({harderBPM:true,scrollX:0,scrollY:0},'',url.href);displayedURL=url;}
+          moveTo(url,false,null);
+        }
+        return;
+      }
+      event.preventDefault();void navigate(url);
+    });
+    addEventListener('popstate',event=>{
+      const target=new URL(location.href);
+      if(!allowed(target))return;
+      if(target.pathname===displayedURL.pathname && target.search===displayedURL.search) {++serial;request?.abort();displayedURL=target;moveTo(target,true,event.state);return;}
+      void navigate(target,{fromHistory:true,position:event.state});
+    });
+    mountFeatures();
+  }
+  mountPage();enableNavigation();void init();
+})();

@@ -1,7 +1,13 @@
 /* Filters operate on pre-rendered static HTML. No network request is required. */
 (() => {
+  if(globalThis.HarderBPMCalendar)return;
+  let mountedForm=null,timer=null;
+  function unmount(){if(timer!==null)clearInterval(timer);timer=null;mountedForm=null;}
+  function mount(){
   const form=document.querySelector('#event-filters');
-  if(!form)return;
+  if(!form || form===mountedForm)return;
+  unmount();mountedForm=form;
+
   const cards=[...document.querySelectorAll('.calendar-card[data-event-id]')];
   const byId=id=>document.getElementById(id);
   const localToday=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
@@ -62,11 +68,13 @@
     const next=new URLSearchParams();
     for(const k of selects){if(v[k]&&!(k==='sort'&&v[k]==='date')&&!(k==='year'&&v[k]===defaultYear))next.set(k,v[k]);if(k==='year'&&!v[k])next.set('year','')}
     if(query)next.set('q',byId('filter-search').value.trim());
-    const queryString=next.toString();try{history.replaceState(null,'',location.pathname+(queryString?'?'+queryString:'')+location.hash)}catch(_){}
+    const queryString=next.toString();try{history.replaceState(history.state,'',location.pathname+(queryString?'?'+queryString:'')+location.hash);document.dispatchEvent(new Event('harderbpm:routechange'))}catch(_){}
   }
   form.addEventListener('submit',e=>{e.preventDefault();render()});
   form.addEventListener('change',render);
   byId('filter-search').addEventListener('input',render);
   byId('reset-filters').addEventListener('click',()=>{form.reset();render()});
-  render();setInterval(render,60000);
+  render();timer=setInterval(()=>{if(mountedForm===form)render();},60000);
+  }
+  globalThis.HarderBPMCalendar={mount,unmount}; mount();
 })();

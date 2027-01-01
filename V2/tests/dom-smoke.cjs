@@ -24,7 +24,7 @@ async function setup(monitorOK) {
   };
   const fetch = async url => {
     calls.push(url);
-    if (url === "../stations.json") return { ok:true, json:async()=>stations };
+    if (url === "/stations.json") return { ok:true, json:async()=>stations };
     if (url.includes("harderbpm-stream-status") && monitorOK) return {ok:true,json:async()=>({stations:[
       {station:"Hardcore Radio",status:"offline"},
       {station:"Real Hardstyle Radio",status:"online"}]})};
