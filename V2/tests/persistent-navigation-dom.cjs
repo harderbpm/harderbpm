@@ -52,6 +52,7 @@ async function setup(route, storage=new Map()) {
     setInterval(fn){const id=++stats.nextInterval;stats.intervals.add(id);return id;},clearInterval(id){stats.intervals.delete(id);},
     fetch:async addr=>{
       const u=new URL(String(addr),locationURL);stats.requests.push(u.href);
+      if(u.pathname==='/V2/api/station-popularity')return {ok:true,json:async()=>({ranked:[]})};
       if(u.pathname==='/V2/api/station-status')return {ok:true,json:async()=>({reportedIssues:[]})};
       assert.equal(u.origin,origin,'Unexpected external request: '+u.href);
       if(u.pathname==='/stations.json')return {ok:true,json:async()=>stations};
@@ -166,18 +167,20 @@ async function startPlaying(t) {
   assert.equal(g.document.querySelectorAll('.genre-directory-card').length,17);
   g.link('.genre-directory-card[href$="/hardcore/"]');await g.wait();playing();
   assert.equal(g.loc.pathname,'/V2/genres/hardcore/');
-  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent),matchingStations('Hardcore'));
+  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent).sort(),matchingStations('Hardcore').sort());
   const genreCards=[...g.document.querySelectorAll('.calendar-card')];
   assert.ok(genreCards.length>0&&genreCards.length<=6);
   assert.ok(genreCards.every(c=>JSON.parse(c.dataset.genres).includes('Hardcore')));
   assert.equal(g.document.querySelectorAll('.event-map').length,genreCards.length);
   const releases=[...g.document.querySelectorAll('.release-card')];
+  assert.equal(g.document.querySelectorAll('.genre-section[aria-labelledby="releases-heading"] > .release-grid .release-card').length,Math.min(6,releases.length));
+  assert.ok(!g.document.querySelector('.release-more')?.hasAttribute('open'));
   assert.ok(releases.length>0&&releases.every(c=>JSON.parse(c.dataset.releaseGenres).includes('Hardcore')));
   g.link('.calendar-card .card-actions a');await g.wait();playing();
   assert.ok(g.document.querySelector('.event-detail'));
   g.history.back();await g.wait();playing();assert.equal(g.loc.pathname,'/V2/genres/hardcore/');
   g.link('.genre-chips a[href$="/rawstyle/"]');await g.wait();playing();
-  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent),matchingStations('Rawstyle'));
+  assert.deepEqual([...g.document.querySelectorAll('.station-card h3')].map(e=>e.textContent).sort(),matchingStations('Rawstyle').sort());
   assert.ok(matchingStations('Rawstyle').length>0);
   g.history.back();await g.wait();playing();
   g.history.forward();await g.wait();playing();

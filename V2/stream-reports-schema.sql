@@ -14,3 +14,11 @@ CREATE TABLE IF NOT EXISTS stream_report_notifications (
   provider_message_id TEXT,
   diagnostic_code TEXT
 );
+
+-- Anonymous aggregate listening counter; no individual listening records.
+CREATE TABLE IF NOT EXISTS station_play_totals (
+  station TEXT PRIMARY KEY NOT NULL,
+  plays INTEGER NOT NULL DEFAULT 0 CHECK(plays >= 0),
+  day TEXT NOT NULL,
+  day_plays INTEGER NOT NULL DEFAULT 0 CHECK(day_plays >= 0)
+);

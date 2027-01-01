@@ -34,6 +34,12 @@
   }
   const statusEndpoint = '/V2/api/station-status';
   const warningLabel = '⚠ Reported issues';
+  const popularityEndpoint = '/V2/api/station-popularity';
+  const PAGE_SIZE = 6;
+  // Editorial picks are separate from popularity and never sold placements.
+  const editorialPicks = ['Hardcore Power Radio','Real Hardstyle Radio','HardBase.FM','Frenchcore Radio','Terrorpiet 1 Radio'];
+  const countedStations = new Set();
+  let popularNames = [], expandedStations = false;
   const selectedWarning = textElement('span','player-reported-issues',warningLabel);
   selectedWarning.hidden = true; playerState.after(selectedWarning);
   let stations = [], reportedIssues = new Set(), filter = '', selected = null, active = null, state = 'idle', picker = null;
@@ -73,7 +79,7 @@
     menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
     navigation?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
     const pageFilter = byId('station-list')?.dataset.stationGenre || '';
-    filter = pageFilter;
+    filter = pageFilter; expandedStations = false;
     // Regenerated pages use real genre routes; upgrade older static preview links too.
     if (typeof location !== 'undefined') {
       const known = new Set(['Hardstyle','Rawstyle','Euphoric Hardstyle','Hardstyle Classics','Hardcore','Mainstream Hardcore','Early Hardcore','Millennium Hardcore','Uptempo','Frenchcore','Terror','Speedcore','Industrial Hardcore','Crossbreed','Hard Dance','Hard Techno','Other Harder Styles']);
@@ -83,10 +89,10 @@
       });
     }
     document.querySelectorAll('a[data-genre]').forEach(link => {
-      link.addEventListener('click', () => { filter = link.dataset.genre; renderStations(); });
+      link.addEventListener('click', () => { filter = link.dataset.genre; expandedStations = false; renderStations(); });
     });
-    byId('clear-filter')?.addEventListener('click', () => {filter = pageFilter; renderStations();});
-    document.querySelector('.primary-button')?.addEventListener('click', () => {filter = pageFilter; renderStations();});
+    byId('clear-filter')?.addEventListener('click', () => {filter = pageFilter; expandedStations = false; renderStations();});
+    document.querySelector('.primary-button')?.addEventListener('click', () => {filter = pageFilter; expandedStations = false; renderStations();});
     const oldLink = document.querySelector('.calendar-footer a[href$="privacy.html"]');
     if (oldLink && typeof location !== 'undefined') oldLink.href = new URL('/V2/privacy.html', location.href).href;
     player.classList.toggle('calendar-player', !!document.querySelector('.calendar-footer'));
@@ -126,33 +132,90 @@
     // Genre names are fixed catalogue labels (letters and spaces).
     return new RegExp('(^|[^\\w-])' + name + '(?=$|[^\\w-])','i').test(desc);
   }
+  function highlightOrder(shown) {
+    if (!shown.length) return [];
+    const ranked = popularNames.map(name=>shown.find(station=>station.name===name)).filter(Boolean);
+    const good = shown.filter(station=>station.linkVerification==='https-audio-head');
+    const first = ranked[0] || good[0] || shown[0];
+    const remaining = shown.filter(station=>station!==first);
+    const featured = editorialPicks.map(name=>remaining.find(station=>station.name===name)).find(Boolean)
+      || remaining.find(station=>station.linkVerification==='https-audio-head') || remaining[0];
+    return [{station:first,highlight:ranked.length?'most-played':'discover'},
+      ...(featured?[{station:featured,highlight:'featured'}]:[]),
+      ...remaining.filter(station=>station!==featured).map(station=>({station,highlight:''}))];
+  }
+  function showStationPage(list, toggle) {
+    const cards = [...list.querySelectorAll('.station-card')];
+    cards.forEach((card,index)=>{card.hidden = !expandedStations && index>=PAGE_SIZE;});
+    toggle.hidden = cards.length<=PAGE_SIZE;
+    toggle.textContent = expandedStations ? 'Show less' : 'Show more ('+Math.max(0,cards.length-PAGE_SIZE)+')';
+    toggle.setAttribute('aria-expanded',String(expandedStations));
+  }
   function renderStations() {
     const list = byId('station-list'), filterBar = byId('station-filter');
     if (!list) return;
     list.replaceChildren();
+    let toggle = list.nextElementSibling;
+    if (!toggle?.classList.contains('station-more')) {
+      toggle = textElement('button','catalogue-more station-more');toggle.type='button';
+      toggle.setAttribute('aria-controls','station-list');list.after(toggle);
+      toggle.addEventListener('click',()=>{expandedStations=!expandedStations;showStationPage(list,toggle);});
+    }
+    toggle.hidden=true;
     if (stationsFailed) {list.append(textElement('p','','Radio stations could not be loaded. Please reload to try again.'));return;}
     const shown = stations.filter(station => matchesGenre(station,filter));
     if (filterBar) filterBar.hidden = !filter;
     const filterLabel = byId('station-filter-label');
     if (filterLabel) filterLabel.textContent = filter ? filter + ' · ' + shown.length + ' stations' : '';
     if (!shown.length) {list.append(textElement('p','genre-empty',filter ? 'No verified ' + filter + ' radio stations in our catalogue yet.' : 'No radio stations in our catalogue yet.'));return;}
-    for (const station of shown) {
+    for (const {station,highlight} of highlightOrder(shown)) {
       const card = textElement('article','station-card'); card.dataset.index = String(stations.indexOf(station));
       const button = textElement('button','station-play-button','Listen live'); button.type = 'button';
       button.addEventListener('click', () => toggleStation(station));
       const problem = textElement('button','station-report','⚑ Report a problem'); problem.type = 'button'; problem.dataset.reportStation = station.name;
       const warning = textElement('p','station-status reported',warningLabel);
       warning.hidden = !stationStatus(station);
-      card.append(textElement('div','station-initials',station.shortName || 'BPM'),textElement('h3','',station.name),
-        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),warning,button,problem);
+      const artwork = textElement('div','station-initials',station.shortName || 'BPM');
+      if (highlight) {
+        card.classList.add('station-highlight',highlight);
+        const badge = textElement('span','station-highlight-badge',highlight==='most-played'?'★ Most played':highlight==='featured'?'✦ Featured':'♫ Discover');
+        artwork.append(badge);
+        if(highlight==='most-played') badge.title='Based on qualified listening starts on HarderBPM';
+        if(highlight==='discover') badge.title='Most-played ranking is still collecting listening data';
+      }
+      const actions = textElement('div','station-actions');actions.append(button,problem);
+      card.append(artwork,textElement('h3','',station.name),
+        textElement('p','station-genre',station.genre + (filter && station.genre !== filter ? ' • also ' + filter : '')),warning,actions);
       list.append(card);
     }
+    showStationPage(list,toggle);
     refreshButtons();
+  }
+  async function loadPopularity() {
+    try {
+      const reply=await fetch(popularityEndpoint,{signal:AbortSignal.timeout(6000)});
+      if(!reply.ok)return;
+      const data=await reply.json();
+      if(!Array.isArray(data.ranked))return;
+      const incoming=data.ranked.filter(name=>typeof name==='string'&&stations.some(station=>station.name===name));
+      if(JSON.stringify(incoming)!==JSON.stringify(popularNames)){popularNames=incoming;renderStations();}
+    }catch{ /* No invented popularity on failure. */ }
+  }
+  function stopListeningTimer(attempt) {clearTimeout(attempt.listenTimer);attempt.listenTimer=null;}
+  function beginListeningTimer(attempt,station) {
+    if(attempt.listenTimer || countedStations.has(station.name) || Number(volume.value)<=0 || attempt.element.muted) return;
+    attempt.listenTimer=setTimeout(()=>{
+      attempt.listenTimer=null;
+      if(active!==attempt || state!=='playing' || Number(volume.value)<=0 || attempt.element.muted || countedStations.has(station.name))return;
+      countedStations.add(station.name);
+      void fetch(popularityEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({station:station.name}),signal:AbortSignal.timeout(6000)}).catch(()=>{});
+    },30000);
+    attempt.listenTimer?.unref?.(); // keep synthetic Node tests from waiting on a live session
   }
   function disposeAudio() {
     if (!active) return;
     const previous = active; active = null;
-    previous.controller.abort(); clearTimeout(previous.timer);
+    previous.controller.abort(); clearTimeout(previous.timer); stopListeningTimer(previous);
     previous.element.pause(); previous.element.removeAttribute('src'); previous.element.load();
   }
   function setSelectedStation(station) {
@@ -175,13 +238,13 @@
     const previous = byId('audio-player'), element = previous.cloneNode(false);
     element.removeAttribute('src'); element.preload = 'none'; element.volume = Number(volume.value); element.muted = false;
     previous.replaceWith(element);
-    const attempt = {element, controller:new AbortController(), timer:null}; active = attempt;
+    const attempt = {element, controller:new AbortController(), timer:null,listenTimer:null}; active = attempt;
     const current = () => active === attempt;
     const on = (event, fn) => element.addEventListener(event, () => {if(current()) fn();},{signal:attempt.controller.signal});
     const fail = () => {if (!current()) return; disposeAudio(); updatePlayer('error','Could not start stream. Try again.');};
-    on('playing', () => {clearTimeout(attempt.timer);updatePlayer('playing','Playing on this device');});
-    on('waiting', () => updatePlayer('buffering','Buffering…'));
-    on('stalled', () => updatePlayer('buffering','Waiting for stream…'));
+    on('playing', () => {clearTimeout(attempt.timer);updatePlayer('playing','Playing on this device');beginListeningTimer(attempt,station);});
+    on('waiting', () => {stopListeningTimer(attempt);updatePlayer('buffering','Buffering…');});
+    on('stalled', () => {stopListeningTimer(attempt);updatePlayer('buffering','Waiting for stream…');});
     on('error', fail);
     on('ended', () => {disposeAudio();updatePlayer('paused','Stream ended');});
     updatePlayer('connecting','Connecting…');
@@ -193,7 +256,7 @@
     else startStation(station);
   }
   playerButton.addEventListener('click', () => {if(selected) toggleStation(selected);});
-  volume.addEventListener('input', () => {if(active) active.element.volume = Number(volume.value);});
+  volume.addEventListener('input', () => {if(active){active.element.volume = Number(volume.value);if(active.element.volume===0)stopListeningTimer(active);else if(state==='playing'&&selected)beginListeningTimer(active,selected);}});
   select.addEventListener('change', () => chooseStation(select.value === '' ? null : stations[Number(select.value)] || null));
   let lastStatusAttempt = 0, statusInFlight = false, lastStatusSuccess = 0;
   async function loadReportedIssues(force = false) {
@@ -230,7 +293,7 @@
       select.hidden = !!picker; title.hidden = !picker; genre.hidden = !picker;
       ready = true; updatePlayer('idle',stations.length?'Choose a station':'No radio stations available');renderStations();
       notify(readyCallbacks,api);readyCallbacks.clear();
-      void loadReportedIssues();
+      void loadReportedIssues();void loadPopularity();
     } catch {stationsFailed=true;updatePlayer('error','Station list unavailable');renderStations();}
   }
 

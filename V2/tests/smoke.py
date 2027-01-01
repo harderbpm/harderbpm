@@ -39,7 +39,9 @@ def setup(page, monitor_ok=True):
     page.add_init_script(MOCK)
     def route(request):
         url = request.request.url
-        if url == URL+"V2/api/station-status":
+        if url == URL+"V2/api/station-popularity":
+            request.fulfill(json={"ranked":[]})
+        elif url == URL+"V2/api/station-status":
             if monitor_ok:
                 request.fulfill(json={"reportedIssues":["Hardcore Radio"]})
             else:
@@ -51,6 +53,7 @@ def setup(page, monitor_ok=True):
     page.route("**/*", route)
     page.goto(URL+"V2/")
     expect(page.locator(".station-card")).to_have_count(len(STATIONS))
+    expect(page.locator(".station-card:visible")).to_have_count(6)
 
 try:
     with sync_playwright() as p:
@@ -90,6 +93,13 @@ try:
         mobile = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True,has_touch=True)
         setup(mobile, monitor_ok=False)
         expect(mobile.locator(".station-status").first).to_be_hidden()
+        expect(mobile.locator(".station-card:visible")).to_have_count(6)
+        mobile.locator(".station-more").click()
+        expect(mobile.locator(".station-card:visible")).to_have_count(len(STATIONS))
+        mobile.locator(".station-more").click()
+        expect(mobile.locator(".station-card:visible")).to_have_count(6)
+        tops=mobile.locator(".station-card:visible .station-play-button").evaluate_all("(els)=>els.map(e=>e.getBoundingClientRect().top)")
+        assert all(abs(tops[i]-tops[i+1])<1 for i in [0,2,4]),tops
         expect(mobile.locator("#mobile-menu-button")).to_be_visible()
         mobile.locator("#mobile-menu-button").click()
         expect(mobile.locator("#main-navigation")).to_be_visible()

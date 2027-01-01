@@ -16,7 +16,7 @@ calendar = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(calendar)
 E = calendar.E
 CANONICAL = "https://harderbpm.com/V2/genres/"
-LIMIT_EVENTS, LIMIT_RELEASES = 6, 12
+LIMIT_EVENTS, LIMIT_RELEASES = 6, 6
 INTRO = {
     "Hardstyle": "Melodic energy, driving rhythms and powerful kicks.",
     "Rawstyle": "Heavy kicks, darker sounds and unrelenting energy.",
@@ -147,6 +147,9 @@ def detail_page(genre,events,stations,releases,countries,today):
     calendar_link=f'<a class="section-link" href="{root}V2/events/{E(query)}">All {E(genre)} events →</a>' if all_events else f'<a class="section-link" href="{root}V2/events/">Explore all events →</a>'
     recent=recent_releases(releases,genre,today)
     release_cards="".join(release_card(r) for r in recent[:LIMIT_RELEASES])
+    extra_releases = ""
+    if len(recent) > LIMIT_RELEASES:
+        extra_releases = f'<details class="release-more"><summary class="catalogue-more"><span class="more-open">Show more ({len(recent)-LIMIT_RELEASES})</span><span class="more-close">Show less</span></summary><div class="release-grid">{"".join(release_card(r) for r in recent[LIMIT_RELEASES:])}</div></details>'
     if not release_cards:
         release_cards=f'<p class="genre-empty">No verified recent {E(genre)} releases listed yet. Check back for future additions.</p>'
     related=[g for g in calendar.GENRES if g != genre]
@@ -164,8 +167,8 @@ def detail_page(genre,events,stations,releases,countries,today):
 <div class="calendar-grid genre-event-grid">{event_cards}</div></section>
 <section class="genre-section" aria-labelledby="releases-heading">
 <div class="section-heading"><div><p class="eyebrow">Discover music</p><h2 id="releases-heading">Recent {E(genre)} releases</h2></div></div>
-<p class="genre-copy">Verified metadata only • {min(len(recent),LIMIT_RELEASES)} of {len(recent)} released tracks and records. External links lead to the verified release listing; music is not hosted here.</p>
-<div class="release-grid">{release_cards}</div></section>
+<p class="genre-copy">Verified metadata only • {len(recent)} released tracks and records. External links lead to the verified release listing; music is not hosted here.</p>
+<div class="release-grid">{release_cards}</div>{extra_releases}</section>
 <section class="genre-section genre-more" aria-labelledby="more-heading"><div class="section-heading"><h2 id="more-heading">Explore more genres</h2><a class="section-link" href="../">All genres →</a></div><nav class="genre-chips" aria-label="Other genres">{genre_nav}</nav></section>
 </div></main>'''
     return page(root,f"{genre} Radio, Events & Releases | HarderBPM",desc,CANONICAL+slug(genre)+"/",body)

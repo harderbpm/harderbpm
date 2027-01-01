@@ -34,6 +34,7 @@ async function setup(relative) {
   };
   const globals = {document, fetch: async url => {
     stats.calls.push(url);
+    if (url.endsWith('/station-popularity')) return {ok:true,json:async()=>({ranked:[]})};
     if (url.endsWith('stations.json')) return {ok:true,json:async()=>stationData};
     if (url.endsWith('/V2/api/station-status')) return {ok:true,json:async()=>({
       reportedIssues:["Hardcore Radio"]
@@ -139,7 +140,7 @@ async function test(relative){
   assert.equal(state(),'Playing on this device');
   player.click();
   assert.equal(state(),'Paused');
-  assert.ok(stats.calls.every(url=>url.endsWith('stations.json')||url.endsWith('/V2/api/station-status')));
+  assert.ok(stats.calls.every(url=>url.endsWith('stations.json')||url.endsWith('/V2/api/station-status')||url.endsWith('/station-popularity')));
   console.log('PASS:',relative,'all stations, filter, click to play, preserve active station, switch, restart paused/failed station, close, report target, no streams fetched.');
 }
 

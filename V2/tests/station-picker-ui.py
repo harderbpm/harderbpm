@@ -33,7 +33,8 @@ try:
                 unexpected=[]; errors=[]
                 def route(r):
                     req=r.request
-                    if req.url==url+"V2/api/station-status": r.fulfill(json={"reportedIssues":[]})
+                    if req.url==url+"V2/api/station-popularity": r.fulfill(json={"ranked":[]})
+                    elif req.url==url+"V2/api/station-status": r.fulfill(json={"reportedIssues":[]})
                     elif req.url.startswith(url): r.continue_()
                     else: unexpected.append(req.url);r.abort()
                 page.route("**/*",route)

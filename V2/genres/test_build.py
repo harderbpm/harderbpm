@@ -35,7 +35,8 @@ class TestGenres(unittest.TestCase):
             events_shown=[a['data-event-id'] for t,a in page.tags if 'data-event-id' in a]
             self.assertEqual(events_shown,[e['id'] for e in build.active_events(events,genre,today)[:6]])
             releases_shown=[a['data-release-id'] for t,a in page.tags if 'data-release-id' in a]
-            self.assertEqual(releases_shown,[e['id'] for e in build.recent_releases(releases,genre,today)[:12]])
+            self.assertEqual(releases_shown,[e['id'] for e in build.recent_releases(releases,genre,today)])
+            self.assertEqual(sum(t=='details' and a.get('class')=='release-more' for t,a in page.tags),int(len(releases_shown)>6))
             self.assertIn(('meta',{'name':'robots','content':'noindex, nofollow'}),page.tags)
             self.assertIn(('link',{'rel':'canonical','href':build.CANONICAL+build.slug(genre)+'/'}),page.tags)
             for tag,a in page.tags:
