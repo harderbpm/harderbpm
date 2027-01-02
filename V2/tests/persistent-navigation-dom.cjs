@@ -306,6 +306,38 @@ async function startPlaying(t) {
     allGenres.history.back();await allGenres.wait();genreKeep();assert.ok(allGenres.document.querySelector('#page-content'));
   }
   console.log('PASS: every homepage genre link, genre switcher, matching catalogue per genre, source-backed gap repairs, persistent audio.');
+  const sets=await setup('/V2/',new Map(),PREVIEW), setsKeep=await startPlaying(sets);
+  sets.link('.main-navigation a[href="./sets/"]');await sets.wait();setsKeep();
+  assert.equal(sets.loc.pathname,'/V2/sets/');
+  const sd=sets.document, by=id=>sd.getElementById(id);
+  const visible=()=>[...sd.querySelectorAll('.sets-card')].filter(c=>!c.hidden);
+  function input(id,value,type='input'){const field=by(id);field.value=value;field.dispatchEvent(new sets.window.Event(type,{bubbles:true}));}
+  assert.equal(visible().length,12);
+  assert.equal(sd.querySelectorAll('[data-set-group="Hardcore"] .sets-card').length,6);
+  assert.equal(sd.querySelectorAll('[data-set-group="Hardstyle"] .sets-card').length,6);
+  assert.equal(sd.querySelectorAll('iframe,video,.sets-page audio').length,0);
+  assert.ok([...sd.querySelectorAll('.sets-watch')].every(a=>a.href.startsWith('https://www.youtube.com/watch?v=')&&a.target==='_blank'));
+  assert.ok([...sd.querySelectorAll('.sets-art img')].every(img=>img.getAttribute('src').includes('/V2/station-art/')));
+  sd.querySelector('[data-set-filter="Hardcore"]').click();
+  assert.equal(visible().length,6);assert.ok(visible().every(c=>c.dataset.genre==='Hardcore'));
+  input('sets-search','unexist');assert.equal(visible().length,1);assert.equal(by('sets-count').textContent,'1 set found');
+  assert.match(sets.loc.search,/genre=Hardcore/);
+  input('sets-artist','Drokz','change');assert.equal(visible().length,0);assert.equal(by('sets-empty').hidden,false);
+  by('sets-empty-reset').click();assert.equal(visible().length,12);assert.equal(sets.loc.search,'');
+  input('sets-artist','Brennan Heart','change');assert.equal(visible().length,1);
+  assert.match(visible()[0].textContent,/Brennan Heart/);
+  by('sets-reset').click();input('sets-sort','artist','change');
+  assert.equal(sd.querySelector('[data-set-group="Hardcore"] .sets-card').dataset.artistSort,'Art of Fighters & Unexist');
+  input('sets-search','vertile');assert.equal(visible().length,1);
+  sets.link('.main-navigation a[href$="/events/"]');await sets.wait();setsKeep();
+  assert.ok(sd.querySelector('.main-navigation a[href$="/sets/"]'));
+  sets.history.back();await sets.wait();setsKeep();assert.equal(visible().length,1);assert.match(visible()[0].textContent,/Vertile/);
+  const directSets=await setup('/V2/sets/?genre=Hardcore&dj=Drokz',new Map(),PREVIEW);
+  assert.equal(directSets.document.querySelector('#sets-count').textContent,'1 set found');
+  assert.equal([...directSets.document.querySelectorAll('.sets-card')].filter(c=>!c.hidden)[0].dataset.setId,'YcEzM2JuHAQ');
+  assert.ok(sets.stats.requests.every(u=>new URL(u).origin===PREVIEW),'must not request YouTube');
+  console.log('PASS: Sets 12 cards, combined genre/DJ/search, reset, sort, URL, navigation/back, mocked persistent radio, no third-party media requests.');
+
 
 
 })().catch(err=>{console.error(err);process.exitCode=1;});

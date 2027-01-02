@@ -167,6 +167,14 @@
   });
   function mountPage() {
     const menuButton = byId('mobile-menu-button'), navigation = byId('main-navigation');
+    // Keep the new directory reachable from existing generated preview pages without regenerating their content.
+    if (navigation && typeof location !== 'undefined' && ![...navigation.querySelectorAll('a[href]')].some(a=>new URL(a.getAttribute('href'),location.href).pathname==='/V2/sets/')) {
+      const link=textElement('a','nav-link','Sets');link.href='/V2/sets/';navigation.append(link);
+    }
+    const foot=document.querySelector('.footer-links');
+    if (foot && typeof location !== 'undefined' && ![...foot.querySelectorAll('a[href]')].some(a=>new URL(a.getAttribute('href'),location.href).pathname==='/V2/sets/')) {
+      const link=textElement('a','','Sets');link.href='/V2/sets/';foot.append(link);
+    }
     menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
     navigation?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenu(false)));
     const pageFilter = byId('station-list')?.dataset.stationGenre || '';
@@ -422,7 +430,7 @@
   function enableNavigation() {
     if (typeof location === 'undefined' || typeof history === 'undefined' || typeof DOMParser !== 'function' || typeof addEventListener !== 'function') return;
     const origin = location.origin;
-    const allowed = u => u.origin === origin && /^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|(?:events|genres)(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname);
+    const allowed = u => u.origin === origin && /^\/V2(?:\/?|\/(?:index\.html|privacy(?:\.html)?|(?:events|genres|sets)(?:\/?|\/(?:index\.html|[a-z0-9-]+(?:\/?|\/index\.html))))?)$/.test(u.pathname);
     if(!allowed(new URL(location.href))) return;
     let displayedURL = new URL(location.href), request = null, serial = 0, scrollTimer = null;
     const notice = textElement('p','navigation-notice'); notice.hidden = true; notice.setAttribute('role','status');
@@ -462,6 +470,10 @@
     void loadScript('/V2/radio-preference.js');
     function mountFeatures() {
       const pageMain=document.querySelector('main');
+      if(pageMain?.classList.contains('sets-page')) {
+        if(globalThis.HarderBPMSets)globalThis.HarderBPMSets.mount();
+        else void loadScript('/V2/sets/sets.js').then(()=>globalThis.HarderBPMSets?.mount());
+      }
       if(pageMain?.querySelector('#event-filters')) {
         if(globalThis.HarderBPMCalendar) globalThis.HarderBPMCalendar.mount();
         else void loadScript('/V2/events/calendar.js').then(()=>globalThis.HarderBPMCalendar?.mount());
@@ -521,6 +533,7 @@
         const doc=new DOMParser().parseFromString(await response.text(),'text/html');
         const expected = /^\/V2\/privacy/.test(target.pathname) ? '.privacy-page'
           : /^\/V2\/genres(?:\/|$)/.test(target.pathname) ? '.genre-page'
+          : /^\/V2\/sets(?:\/|$)/.test(target.pathname) ? '.sets-page'
           : /^\/V2\/events(?:\/?|\/index\.html)$/.test(target.pathname) ? '#event-filters'
           : /^\/V2\/events\//.test(target.pathname) ? '.event-detail' : '#page-content';
         if(!doc.title || !doc.querySelector(expected)) throw Error('Unexpected page document');
@@ -530,6 +543,7 @@
         // Only now mutate the route. An unsuccessful click keeps the page and audio intact.
         clearTimeout(scrollTimer);
         globalThis.HarderBPMCalendar?.unmount();
+        globalThis.HarderBPMSets?.unmount();
         globalThis.HarderBPMEventMaps?.unmount();
         if(!fromHistory) {
           saveScroll();history.pushState({harderBPM:true,scrollX:0,scrollY:0},'',target.href);
