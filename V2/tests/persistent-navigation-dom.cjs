@@ -317,7 +317,15 @@ async function startPlaying(t) {
   assert.equal(sd.querySelectorAll('[data-set-group="Hardstyle"] .sets-card').length,6);
   assert.equal(sd.querySelectorAll('iframe,video,.sets-page audio').length,0);
   assert.ok([...sd.querySelectorAll('.sets-watch')].every(a=>a.href.startsWith('https://www.youtube.com/watch?v=')&&a.target==='_blank'));
-  assert.ok([...sd.querySelectorAll('.sets-art img')].every(img=>img.getAttribute('src').includes('/V2/station-art/')));
+  assert.equal(sd.querySelectorAll('.sets-art img').length,12);
+  for(const img of sd.querySelectorAll('.sets-art img')) {
+    const id=img.closest('.sets-card').dataset.setId;
+    assert.equal(img.getAttribute('src'),'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg');
+    assert.match(img.getAttribute('srcset'),new RegExp('https://i.ytimg.com/vi/'+id+'/maxresdefault.jpg'));
+    assert.equal(img.getAttribute('crossorigin'),'anonymous');
+    assert.equal(img.getAttribute('referrerpolicy'),'no-referrer');
+    assert.equal(img.getAttribute('loading'),'lazy');
+  }
   sd.querySelector('[data-set-filter="Hardcore"]').click();
   assert.equal(visible().length,6);assert.ok(visible().every(c=>c.dataset.genre==='Hardcore'));
   input('sets-search','unexist');assert.equal(visible().length,1);assert.equal(by('sets-count').textContent,'1 set found');
@@ -335,8 +343,8 @@ async function startPlaying(t) {
   const directSets=await setup('/V2/sets/?genre=Hardcore&dj=Drokz',new Map(),PREVIEW);
   assert.equal(directSets.document.querySelector('#sets-count').textContent,'1 set found');
   assert.equal([...directSets.document.querySelectorAll('.sets-card')].filter(c=>!c.hidden)[0].dataset.setId,'YcEzM2JuHAQ');
-  assert.ok(sets.stats.requests.every(u=>new URL(u).origin===PREVIEW),'must not request YouTube');
-  console.log('PASS: Sets 12 cards, combined genre/DJ/search, reset, sort, URL, navigation/back, mocked persistent radio, no third-party media requests.');
+  assert.ok(sets.stats.requests.every(u=>new URL(u).origin===PREVIEW),'No video/analytics fetch from YouTube');
+  console.log('PASS: Sets 12 cards, combined genre/DJ/search, reset, sort, URL, navigation/back, mocked persistent radio, original thumbnails, no video/audio requests.');
 
 
 

@@ -33,18 +33,18 @@ def validate(rows):
         published, checked = date.fromisoformat(r["published"]), date.fromisoformat(r["lastVerified"])
         if published > checked or not re.fullmatch(r"(?:[1-9]\d?:)?[0-5]?\d:[0-5]\d", r["duration"]):
             raise ValueError("Invalid date or duration")
-        if not isinstance(r["art"], int) or not 1 <= r["art"] <= 15:
-            raise ValueError("Unknown local Bumpy illustration")
     return rows
 
 def card(r):
     artists = " & ".join(r["artists"])
     watch = f'https://www.youtube.com/watch?v={r["id"]}'
+    thumb = f'https://i.ytimg.com/vi/{r["id"]}/mqdefault.jpg'
+    thumb_large = f'https://i.ytimg.com/vi/{r["id"]}/maxresdefault.jpg'
     uploaded = date.fromisoformat(r["published"])
     date_label = f"{uploaded.day} {uploaded.strftime('%b %Y')}"
     tags = "".join(f'<span class="sets-tag secondary">{E(t)}</span>' for t in r["tags"])
     return f'''<article class="sets-card" data-set-id="{E(r["id"])}" data-genre="{E(r["genre"])}" data-artists="{E(json.dumps(r["artists"],ensure_ascii=False))}" data-search="{E(" ".join([artists,r["title"],r["channel"],r["kind"], *r["tags"]]))}" data-published="{E(r["published"])}" data-artist-sort="{E(artists)}">
-<a class="sets-art" href="{E(watch)}" target="_blank" rel="noopener noreferrer" aria-label="Watch {E(r["title"])} on YouTube (opens a new tab)"><img src="/V2/station-art/bumpy-{r["art"]:02}.webp" alt="" width="280" height="280" loading="lazy"><div class="sets-art-overlay"><span class="sets-art-label">{E(r["kind"])}</span><span class="sets-watch-icon" aria-hidden="true">▶</span></div><span class="sets-duration">{E(r["duration"])}</span></a>
+<a class="sets-art" href="{E(watch)}" target="_blank" rel="noopener noreferrer" aria-label="Watch {E(r["title"])} on YouTube (opens a new tab)"><span class="sets-art-fallback" aria-hidden="true">Preview unavailable</span><img src="{E(thumb)}" srcset="{E(thumb)} 320w, {E(thumb_large)} 1280w" sizes="(max-width:350px) 90vw, (max-width:700px) 46vw, (max-width:1100px) 45vw, 30vw" alt="" width="320" height="180" loading="lazy" decoding="async" crossorigin="anonymous" referrerpolicy="no-referrer"><div class="sets-art-overlay"><span class="sets-art-label">{E(r["kind"])}</span><span class="sets-watch-icon" aria-hidden="true">▶</span></div><span class="sets-duration">{E(r["duration"])}</span></a>
 <div class="sets-card-content"><div class="sets-tags"><span class="sets-tag">{E(r["genre"])}</span>{tags}</div><h3>{E(artists)}</h3><p class="sets-event">{E(r["event"])}</p><p class="sets-meta">Uploaded <time datetime="{E(r["published"])}">{E(date_label)}</time> · {E(r["duration"])}</p><p class="sets-source">Source: <a href="{E(r["channelUrl"])}" target="_blank" rel="noopener noreferrer">{E(r["channel"])}</a></p><a class="sets-watch" href="{E(watch)}" target="_blank" rel="noopener noreferrer">Watch on YouTube <span aria-hidden="true">↗</span></a></div>
 </article>'''
 
@@ -73,7 +73,7 @@ def build(rows):
 <noscript><p class="sets-note">Enable JavaScript to filter sets. All source links work without JavaScript.</p></noscript>
 <div id="sets-empty" class="sets-empty" hidden><h2>No sets found</h2><p>Try a different DJ or reset your filters.</p><button type="button" id="sets-empty-reset">Reset filters</button></div>
 {''.join(groups)}
-<p class="sets-note">Illustrations by HarderBPM. Sets open on the original YouTube channel in a new tab. Video and music are not hosted by HarderBPM. YouTube’s own privacy and playback settings apply.</p>
+<p class="sets-note">Original video thumbnails are served by YouTube. Sets open on the original YouTube channel in a new tab. Video and music are not hosted by HarderBPM. See our <a href="/V2/privacy.html">Privacy &amp; Cookies</a> notice.</p>
 </div></main>{footer}
 </body></html>'''
 

@@ -1,4 +1,4 @@
-/* Static catalogue only. No video embeds, third-party scripts, audio, analytics or media requests. */
+/* Static catalogue only. Anonymous thumbnail image requests; no video embeds, third-party scripts, audio or analytics. */
 (() => {
   if (globalThis.HarderBPMSets) return;
   let active;
@@ -10,6 +10,11 @@
     if (!page) return;
     active=new AbortController();
     const signal=active.signal;
+    for(const img of page.querySelectorAll('.sets-art img')) {
+      const unavailable=()=>{img.hidden=true;};
+      img.addEventListener('error', unavailable, {signal});
+      if(img.complete && !img.naturalWidth) unavailable();
+    }
     const search=page.querySelector('#sets-search'), artist=page.querySelector('#sets-artist'), sort=page.querySelector('#sets-sort');
     const groups=[...page.querySelectorAll('[data-set-group]')];
     const chips=[...page.querySelectorAll('[data-set-filter]')];
